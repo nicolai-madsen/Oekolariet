@@ -1,3 +1,5 @@
+using Oekolariet.Domain.Exceptions;
+
 namespace Oekolariet.Domain.Content;
 
 public sealed record SortingGame(
@@ -7,7 +9,7 @@ public sealed record SortingGame(
     IReadOnlyList<Category> Categories,
     IReadOnlyList<SortingItem> Items)
 {
-    // Valid during a draft, but cannot be published (because of no items)
+    // A draft may start empty, but publishing requires at least one item.
     public static SortingGame Empty { get; } = new("", "", 30, [], []);
 
     public IReadOnlyList<string> ValidateForPublish()
@@ -19,14 +21,22 @@ public sealed record SortingGame(
             errors.Add("Spillet har ingen genstande.");
         }
 
-        var categoryIds = Categories.Select(c => c.Id).ToHashSet();
+        var categoryIds = Categories.Select(category => category.Id).ToHashSet();
 
-        foreach (var item in Items.Where(i => !categoryIds.Contains(i.CorrectCategoryId)))
+        foreach (var item in Items.Where(item => !categoryIds.Contains(item.CorrectCategoryId)))
         {
             errors.Add($"'{item.Name}' peger på en kategori, der ikke findes.");
         }
 
         return errors;
+    }
+
+    public void EnsureCategoryExists(Guid categoryId)
+    {
+        if (!Categories.Any(category => category.Id == categoryId))
+        {
+            throw new DomainException(DomainErrorMessages.CategoryNotInGame);
+        }
     }
 }
 

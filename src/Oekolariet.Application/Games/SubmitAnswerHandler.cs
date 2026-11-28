@@ -3,6 +3,7 @@ using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Shared.Games;
 
+
 namespace Oekolariet.Application.Games;
 
 public sealed class SubmitAnswerHandler(
@@ -29,11 +30,7 @@ public sealed class SubmitAnswerHandler(
         var item = content.Items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new NotFoundException("Genstand", itemId);
 
-        if (!content.Categories.Any(category => category.Id == categoryId))
-        {
-            throw new ArgumentException(
-                "Den valgte kategori findes ikke i denne spilrunde.", nameof(categoryId));
-        }
+        content.EnsureCategoryExists(categoryId);
 
         bool isCorrect;
 

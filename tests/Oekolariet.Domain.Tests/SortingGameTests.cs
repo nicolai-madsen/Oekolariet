@@ -1,8 +1,9 @@
 using Oekolariet.Domain.Content;
+using Oekolariet.Domain.Exceptions;
 
 namespace Oekolariet.Domain.Tests;
 
-public class SortinGameTests
+public class SortingGameTests
 {
     private static readonly Category Plast = new(Guid.NewGuid(), "Plast", null);
     private static readonly Category Pap = new(Guid.NewGuid(), "Pap", null);
@@ -52,5 +53,23 @@ public class SortinGameTests
         // Assert
         var error = Assert.Single(errors);
         Assert.Contains("Flaske", error);
+    }
+
+    [Fact]
+    public void EnsureCategoryExists_WithCategoryFromQuiz_CompletesSuccessfully()
+    {
+        var game = CreateGame();
+
+        game.EnsureCategoryExists(Plast.Id);
+    }
+
+    [Fact]
+    public void EnsureCategoryExists_WithUnknownCategory_ThrowsDomainException()
+    {
+        var game = CreateGame();
+        var unknownCategoryId = Guid.NewGuid();
+
+        Assert.Throws<DomainException>(() =>
+            game.EnsureCategoryExists(unknownCategoryId));
     }
 }
