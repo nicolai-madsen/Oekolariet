@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Oekolariet.Shared.Drafts;
+using Oekolariet.Shared.Exhibitions;
 
 namespace Oekolariet.Api.Tests;
 
@@ -62,4 +63,33 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task ReplaceDraft_SaveChanges_AndIgnoresUpdatedByFromClient()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        // Create a draft first
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        Assert.NotNull(draft);
+
+        // "with" copies the record and replaces the listed properties
+        var request = draft with
+        {
+            UpdatedBy = "hacker@evildude.com", // this should be ignored by the server
+            Pages = [new PageDto(Guid.NewGuid(), 1, "TextOnly", "Welcome, son", "Ændret via PUT", null)]
+        };
+
+        using var putResponse = await fixture.EditorClient.PutAsJsonAsync(path, request);
+        Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+
+        // Read it back with NEW request, so we can prove it was  saved
+        var saved = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
+        Assert.NotNull(saved);
+        Assert.Equal("Ændret via PUT", Assert.Single(saved.Pages).Body);
+        Assert.Equal("admin@oekolariet.test", saved.UpdatedBy);
+    }
 }
+
