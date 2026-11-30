@@ -17,6 +17,7 @@ internal sealed class ProblemDetailsExceptionHandler(
         {
             NotFoundException => (StatusCodes.Status404NotFound, "Ikke fundet"),
             ConflictException => (StatusCodes.Status409Conflict, "Konflikt"),
+            DomainConflictException => (StatusCodes.Status409Conflict, "Konflikt"),
             DomainException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
 
             ValidationException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),

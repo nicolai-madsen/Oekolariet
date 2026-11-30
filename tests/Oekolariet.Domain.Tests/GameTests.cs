@@ -1,5 +1,6 @@
 using Oekolariet.Domain.Aggregates.Games;
 using Oekolariet.Domain.Content;
+using Oekolariet.Domain.Exceptions;
 
 namespace Oekolariet.Domain.Tests;
 
@@ -71,8 +72,8 @@ public sealed class GameTests
         var item = new SortingItem(Guid.NewGuid(), "Plastflaske", null, plasticId, null);
 
         // Even a correct answer is too late at the exact end of the round.
-        Assert.Throws<InvalidOperationException>(() =>
-            game.SubmitAnswer(item, plasticId, game.EndsAt));
+        Assert.Throws<DomainConflictException>(() =>
+        game.SubmitAnswer(item, plasticId, game.EndsAt));
 
         Assert.Equal(0, game.Score);
     }

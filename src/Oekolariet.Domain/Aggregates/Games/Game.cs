@@ -30,7 +30,7 @@ public sealed class Game
     {
         if (id == Guid.Empty)
         {
-            throw new ArgumentException(DomainErrorMessages.GameIdRequired, nameof(id));
+            throw new ArgumentException(DomainErrorMessages.IdRequired, nameof(id));
         }
 
         if (versionId == Guid.Empty)
@@ -82,7 +82,7 @@ public sealed class Game
     {
         if (HasExpired(answeredAtUtc))
         {
-            throw new InvalidOperationException(DomainErrorMessages.GameExpired);
+            throw new DomainConflictException(DomainErrorMessages.GameExpired);
         }
 
         if (selectedCategoryId == Guid.Empty)
@@ -92,7 +92,7 @@ public sealed class Game
 
         if (_answers.Any(answer => answer.ItemId == item.Id))
         {
-            throw new InvalidOperationException(DomainErrorMessages.ItemAlreadyAnswered);
+            throw new DomainConflictException(DomainErrorMessages.ItemAlreadyAnswered);
         }
 
         bool isCorrect = item.IsCorrectlySortedInto(selectedCategoryId);

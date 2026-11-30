@@ -15,7 +15,7 @@ public sealed class LoginHandler(
         // Both fields are required (a ValidationException becomes 400 in the API)
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
         {
-            throw new ValidationException("Email og adgangskode er påkrævet.");
+            throw new ValidationException(ApplicationErrorMessages.LoginCredentialsRequired);
         }
 
         // 1. Find the editor with this email

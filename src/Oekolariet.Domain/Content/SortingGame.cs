@@ -18,14 +18,14 @@ public sealed record SortingGame(
 
         if (Items.Count == 0)
         {
-            errors.Add("Spillet har ingen genstande.");
+            errors.Add(DomainErrorMessages.GameHasNoItems);
         }
 
         var categoryIds = Categories.Select(category => category.Id).ToHashSet();
 
         foreach (var item in Items.Where(item => !categoryIds.Contains(item.CorrectCategoryId)))
         {
-            errors.Add($"'{item.Name}' peger på en kategori, der ikke findes.");
+            errors.Add(DomainErrorMessages.ItemReferencesUnknownCategory(item.Name));
         }
 
         return errors;

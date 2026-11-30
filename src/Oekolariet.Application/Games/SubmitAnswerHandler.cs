@@ -2,6 +2,7 @@ using Oekolariet.Application.Common;
 using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Shared.Games;
+using Oekolariet.Domain.Exceptions;
 
 
 namespace Oekolariet.Application.Games;
@@ -23,8 +24,8 @@ public sealed class SubmitAnswerHandler(
 
         // Use the version the guest started with, even if a newer one has been published.
         var version = await versions.GetByIdAsync(game.VersionId, ct)
-            ?? throw new InvalidOperationException(
-                $"Spillets udstillingsversion {game.VersionId} mangler i databasen.");
+    ?? throw new InvalidOperationException(
+        ApplicationErrorMessages.GameVersionMissing(game.VersionId));
 
         var content = version.Content.Game;
         var item = content.Items.FirstOrDefault(i => i.Id == itemId)
@@ -40,9 +41,8 @@ public sealed class SubmitAnswerHandler(
         {
             isCorrect = game.SubmitAnswer(item, categoryId, answeredAtUtc);
         }
-        catch (InvalidOperationException ex)
+        catch (DomainConflictException ex)
         {
-            // An expired round or a second answer for the same item is an HTTP 409 conflict.
             throw new ConflictException(ex.Message);
         }
 
