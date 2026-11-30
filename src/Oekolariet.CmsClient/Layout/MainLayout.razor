@@ -3,6 +3,10 @@
 @inject AuthClient Auth
 @inject NavigationManager Navigation
 
+<HeadContent>
+	<RadzenTheme Theme="material" />
+</HeadContent>
+
 <div class="page">
 	@if (Auth.IsLoggedIn)
 	{
