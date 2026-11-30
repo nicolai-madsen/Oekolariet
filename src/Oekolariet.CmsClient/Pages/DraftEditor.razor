@@ -2,6 +2,10 @@
 
 @using Oekolariet.CmsClient.Services
 @using Oekolariet.Shared.Drafts
+@using System.Net
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 @inject DraftClient Drafts
 
 <PageTitle>Kladde</PageTitle>
@@ -34,7 +38,7 @@ else
 }
 
 @code {
-	[Parameter] // Binds to the {ExhibitionId:guid} in the page route 
+	[Parameter] // Binds to the {ExhibitionId:guid} in the page route
 	public Guid ExhibitionId { get; set; }
 
 	private DraftDto? _draft;
@@ -56,8 +60,14 @@ else
 		{
 			_draft = await Drafts.GetAsync(ExhibitionId);
 		}
-		catch (HttpRequestException)
+		catch (HttpRequestException ex)
 		{
+			if (ex.StatusCode == HttpStatusCode.Unauthorized)
+			{
+				await LoginExpiredAsync();
+				return;
+			}
+
 			_error = "Kunne ikke hente kladden. Tjek API status";
 		}
 		finally // gotta get set _loading to false eventually, even if it fails
@@ -66,7 +76,7 @@ else
 		}
 	}
 
-	private async Task CreateDraftAsync() // method is run @onclick 
+	private async Task CreateDraftAsync() // method is run @onclick
 	{
 		_creating = true;
 		_error = null;
@@ -75,13 +85,26 @@ else
 		{
 			_draft = await Drafts.CreateAsync(ExhibitionId);
 		}
-		catch (HttpRequestException)
+		catch (HttpRequestException ex)
 		{
+			if (ex.StatusCode == HttpStatusCode.Unauthorized)
+			{
+				await LoginExpiredAsync();
+				return;
+			}
 			_error = "Kunne ikke oprette kladden.";
 		}
 		finally
 		{
 			_creating = false;
 		}
+	}
+	
+	// The API said 401: the token is too old (8 hours) or missing. Log out and go to the login page
+	private async Task LoginExpiredAsync()
+	{
+		Auth.Logout();
+		await JS.InvokeVoidAsync("alert", "Dit login er udløbet. Log ind igen.");
+		Navigation.NavigateTo("/login");
 	}
 }

@@ -1,8 +1,38 @@
 @inherits LayoutComponentBase
+@using Oekolariet.CmsClient.Services
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+
+<HeadContent>
+	<RadzenTheme Theme="material" />
+</HeadContent>
+
 <div class="page">
-    <main>
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+	@if (Auth.IsLoggedIn)
+	{
+		<div class="sidebar">
+			<NavMenu />
+		</div>
+	}
+
+	<main>
+		<article class="content px-4">
+			@Body
+		</article>
+	</main>
 </div>
+
+@code {
+	// Runs every time we go to a new page, because the layout gets a new @Body
+	protected override void OnParametersSet()
+	{
+		// The page address without "https://localhost:7010/", e.g. "login" or "exhibitions/.../draft"
+		string page = Navigation.ToBaseRelativePath(Navigation.Uri);
+
+		// Not logged in and not already on the login page -> go to the login page
+		if (!Auth.IsLoggedIn && page != "login")
+		{
+			Navigation.NavigateTo("/login");
+		}
+	}
+}

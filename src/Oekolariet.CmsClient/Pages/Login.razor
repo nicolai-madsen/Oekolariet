@@ -1,0 +1,86 @@
+@page "/login"
+
+@using System.ComponentModel.DataAnnotations
+@using Oekolariet.CmsClient.Services
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Log ind</PageTitle>
+<h1>Log ind</h1>
+
+<EditForm Model="_model" OnValidSubmit="LoginAsync">
+	<DataAnnotationsValidator />
+
+	@* RadzenStack puts the fields under each other with space between *@
+	<RadzenStack Gap="1rem" Style="max-width: 400px;">
+		<div>
+			<RadzenLabel Text="Email" Component="email" />
+			<RadzenTextBox Name="email" @bind-Value="_model.Email" Style="width: 100%;" />
+			<ValidationMessage For="@(() => _model.Email)" />
+		</div>
+
+		<div>
+			<RadzenLabel Text="Adgangskode" Component="password" />
+			@* RadzenPassword hides the letters, like type="password" *@
+			<RadzenPassword Name="password" @bind-Value="_model.Password" Style="width: 100%;" />
+			<ValidationMessage For="@(() => _model.Password)" />
+		</div>
+
+		@if (_error is not null)
+		{
+			<RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+		}
+
+		@* ButtonType.Submit sends the EditForm, so OnValidSubmit still runs *@
+		<RadzenButton ButtonType="ButtonType.Submit" Text="Log ind" Disabled="@_loggingIn" />
+	</RadzenStack>
+</EditForm>
+
+@code {
+	// The form's model. [Required] is checked in the browser before we call the API (Web 3 Forms og Validation)
+	private class LoginModel
+	{
+		[Required(ErrorMessage = "Skriv din email.")]
+		[EmailAddress(ErrorMessage = "Det er ikke en gyldig email.")]
+		public string Email { get; set; } = "";
+
+		[Required(ErrorMessage = "Skriv din adgangskode.")]
+		public string Password { get; set; } = "";
+	}
+
+	private LoginModel _model = new LoginModel();
+
+	private string? _error;
+
+	private bool _loggingIn;
+
+	// Only runs when the form is valid (OnValidSubmit)
+	private async Task LoginAsync()
+	{
+		_loggingIn = true;
+		_error = null;
+
+		try
+		{
+			bool ok = await Auth.LoginAsync(_model.Email, _model.Password);
+
+			if (ok)
+			{
+				Navigation.NavigateTo("/"); // go to the front page after login
+			}
+			else
+			{
+				// Same message for wrong email and wrong password, so nobody can find out which emails exist
+				_error = "Forkert email eller adgangskode.";
+			}
+		}
+		catch (HttpRequestException)
+		{
+			_error = "Kunne ikke logge ind. Tjek API status";
+		}
+		finally
+		{
+			_loggingIn = false;
+		}
+	}
+}
