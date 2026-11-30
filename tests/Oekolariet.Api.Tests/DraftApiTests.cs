@@ -91,5 +91,25 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Equal("Ændret via PUT", Assert.Single(saved.Pages).Body);
         Assert.Equal("admin@oekolariet.test", saved.UpdatedBy);
     }
+
+    [Fact]
+    public async Task ReplaceDraft_WithUnkownLayout_ReturnsBadRequest()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        Assert.NotNull(draft);
+
+        var request = draft with
+        {
+            Pages = [new PageDto(Guid.NewGuid(), 1, "6", "#ffffff", "icejjfish", null)]
+        };
+
+        using var response = await fixture.EditorClient.PutAsJsonAsync(path, request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
 
