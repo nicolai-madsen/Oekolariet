@@ -65,7 +65,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task ReplaceDraft_SaveChanges_AndIgnoresUpdatedByFromClient()
+    public async Task ReplaceDraft_SavesContent_AndIgnoresUpdatedByFromClient()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
         var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
