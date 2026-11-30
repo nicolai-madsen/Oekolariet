@@ -24,11 +24,14 @@
 		</div>
 
 		@* The draft page for this exhibition *@
-		<div class="nav-item px-3">
-			<NavLink class="nav-link" href="@($"exhibitions/{_exhibitionId}/draft")">
-				Kladde
-			</NavLink>
-		</div>
+		@if (_hasExhibitionId)
+		{
+			<div class="nav-item px-3">
+				<NavLink class="nav-link" href="@($"exhibitions/{_exhibitionId}/draft")">
+					Kladde
+				</NavLink>
+			</div>
+		}
 
 		@* A button, not a link, because it must log out before it changes page *@
 		<div class="nav-item px-3 logout-item">
@@ -42,14 +45,17 @@
 @code {
 	private bool collapseNavMenu = true;    // true = menu items are hidden (small screens)
 
-	private string? _exhibitionId;
+	private Guid _exhibitionId;
+
+	// False if ExhibitionId is missing or not a valid Guid in appsettings.json
+	private bool _hasExhibitionId;
 
 	private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
 
 	protected override void OnInitialized()
 	{
 		// Same exhibition as on the front page (wwwroot/appsettings.json)
-		_exhibitionId = Configuration["ExhibitionId"];
+		_hasExhibitionId = Guid.TryParse(Configuration["ExhibitionId"], out _exhibitionId);
 	}
 
 	private void ToggleNavMenu()
