@@ -14,6 +14,7 @@ public sealed class Game
     public string AvatarKey { get; private set; } = string.Empty;
     public DateTime StartedAt { get; private set; }
     public DateTime EndsAt { get; private set; }
+    public DateTime? CompletedAtUtc { get; private set; }
     public int Score { get; private set; }
     public IReadOnlyCollection<GameAnswer> Answers => _answers.AsReadOnly();
 
@@ -70,6 +71,13 @@ public sealed class Game
     // An answer submitted exactly at the deadline is already too late.
     public bool HasExpired(DateTime nowUtc) => nowUtc >= EndsAt;
 
+    public void Complete(DateTime completedAtUtc)
+    {
+        // Keep the finish time from the first completion.
+        CompletedAtUtc ??= completedAtUtc;
+    }
+
+    // Returns true if the answer was correct, false if it was incorrect.
     public bool SubmitAnswer(SortingItem item, Guid selectedCategoryId, DateTime answeredAtUtc)
     {
         if (HasExpired(answeredAtUtc))
