@@ -18,6 +18,11 @@ internal static class DraftEndpoints
             .WithName("GetDraft")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPut("/", ReplaceDraftAsync)
+            .WithName("ReplaceDraft")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return builder;
     }
 
@@ -41,6 +46,24 @@ internal static class DraftEndpoints
     private static async Task<Ok<DraftDto>> GetDraftAsync(Guid exhibitionId, GetDraftHandler handler, CancellationToken ct)
     {
         var dto = await handler.HandleAsync(exhibitionId, ct);
+        return TypedResults.Ok(dto);
+    }
+
+    // Replaces the the content of an existing draft with new content.
+    // The body is the content, the editor comes from JWT.
+    // TODO LATURR: If-Match/ETag for concurrency control (412/428 status codes) and to satisfy the almighty API specification.
+    private static async Task<Ok<DraftDto>> ReplaceDraftAsync(
+        Guid exhibitionId,
+        DraftDto request, // from JSON body
+        ReplaceDraftHandler handler,
+        ClaimsPrincipal user,
+        CancellationToken ct)
+    {
+        var userEmail = user.FindFirstValue(ClaimTypes.Email)
+            ?? throw new InvalidOperationException("The token has no email attached");
+
+        var dto = await handler.HandleASync(exhibitionId, request, userEmail, ct);
+
         return TypedResults.Ok(dto);
     }
 }
