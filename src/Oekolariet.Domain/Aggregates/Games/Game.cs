@@ -1,9 +1,13 @@
 using Oekolariet.Domain.Content;
+using Oekolariet.Domain.Exceptions;
 
 namespace Oekolariet.Domain.Aggregates.Games;
 
 public sealed class Game
 {
+    private const int PointsPerCorrectAnswer = 10;
+    private readonly List<GameAnswer> _answers = [];
+
     public Guid Id { get; private set; }
     public Guid VersionId { get; private set; }
     public int GuestNumber { get; private set; }
@@ -12,8 +16,6 @@ public sealed class Game
     public DateTime EndsAt { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
     public int Score { get; private set; }
-    private const int PointsPerCorrectAnswer = 10;
-    private readonly List<GameAnswer> _answers = [];
     public IReadOnlyCollection<GameAnswer> Answers => _answers.AsReadOnly();
 
     private Game() { } // Used by EF Core when loading a saved game.
@@ -28,27 +30,30 @@ public sealed class Game
     {
         if (id == Guid.Empty)
         {
-            throw new ArgumentException("Id må ikke være tomt.", nameof(id));
+            throw new ArgumentException(DomainErrorMessages.IdRequired, nameof(id));
         }
 
         if (versionId == Guid.Empty)
         {
-            throw new ArgumentException("Spillet skal have en udgivet version.", nameof(versionId));
+            throw new ArgumentException(
+                DomainErrorMessages.PublishedVersionRequired, nameof(versionId));
         }
 
         if (guestNumber <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(guestNumber));
+            throw new ArgumentOutOfRangeException(
+                nameof(guestNumber), DomainErrorMessages.GuestNumberMustBePositive);
         }
 
         if (string.IsNullOrWhiteSpace(avatarKey))
         {
-            throw new ArgumentException("Vælg en avatar.", nameof(avatarKey));
+            throw new DomainException(DomainErrorMessages.AvatarRequired);
         }
 
         if (duration <= TimeSpan.Zero)
         {
-            throw new ArgumentOutOfRangeException(nameof(duration));
+            throw new ArgumentOutOfRangeException(
+                nameof(duration), DomainErrorMessages.GameDurationMustBePositive);
         }
 
         return new Game
@@ -63,7 +68,8 @@ public sealed class Game
         };
     }
 
-    public bool HasExpired(DateTime nowUtc) => nowUtc >= EndsAt; // The game is still valid at the exact deadline, but not after.
+    // An answer submitted exactly at the deadline is already too late.
+    public bool HasExpired(DateTime nowUtc) => nowUtc >= EndsAt;
 
     public void Complete(DateTime completedAtUtc)
     {
@@ -76,17 +82,17 @@ public sealed class Game
     {
         if (HasExpired(answeredAtUtc))
         {
-            throw new InvalidOperationException("Tiden er udløbet.");
+            throw new DomainConflictException(DomainErrorMessages.GameExpired);
         }
 
         if (selectedCategoryId == Guid.Empty)
         {
-            throw new ArgumentException("Vælg en kategori.", nameof(selectedCategoryId));
+            throw new DomainException(DomainErrorMessages.CategoryRequired);
         }
 
         if (_answers.Any(answer => answer.ItemId == item.Id))
         {
-            throw new InvalidOperationException("Genstanden er allerede besvaret i denne runde.");
+            throw new DomainConflictException(DomainErrorMessages.ItemAlreadyAnswered);
         }
 
         bool isCorrect = item.IsCorrectlySortedInto(selectedCategoryId);

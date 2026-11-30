@@ -1,5 +1,6 @@
 using Oekolariet.Domain.Aggregates.ExhibitionVersions;
 using Oekolariet.Domain.Content;
+using Oekolariet.Domain.Exceptions;
 
 namespace Oekolariet.Domain.Aggregates.Exhibitions;
 
@@ -18,12 +19,12 @@ public sealed class Exhibition
     {
         if (id == Guid.Empty)
         {
-            throw new ArgumentException("Id må ikke være tomt.", nameof(id));
+            throw new ArgumentException(DomainErrorMessages.IdRequired, nameof(id));
         }
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException("Navn er påkrævet.", nameof(name));
+            throw new ArgumentException(DomainErrorMessages.ExhibitionNameRequired, nameof(name));
         }
 
         return new Exhibition
@@ -38,7 +39,7 @@ public sealed class Exhibition
     {
         if (IsArchived)
         {
-            throw new InvalidOperationException("En arkiveret udstilling kan ikke udgives.");
+            throw new DomainConflictException(DomainErrorMessages.ArchivedExhibitionCannotBePublished);
         }
 
         LatestVersionNumber++;
