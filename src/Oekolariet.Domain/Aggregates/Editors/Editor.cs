@@ -1,3 +1,5 @@
+using Oekolariet.Domain.Exceptions;
+
 namespace Oekolariet.Domain.Aggregates.Editors;
 
 // A staff member from Økolariet who can log in to the CMS and edit content
@@ -15,17 +17,17 @@ public sealed class Editor
     {
         if (id == Guid.Empty)
         {
-            throw new ArgumentException("Id må ikke være tomt.", nameof(id));
+            throw new ArgumentException(DomainErrorMessages.IdRequired, nameof(id));
         }
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            throw new ArgumentException("Email er påkrævet.", nameof(email));
+            throw new ArgumentException(DomainErrorMessages.EmailRequired, nameof(email));
         }
 
         if (string.IsNullOrWhiteSpace(passwordHash))
         {
-            throw new ArgumentException("Adgangskode er påkrævet.", nameof(passwordHash));
+            throw new ArgumentException(DomainErrorMessages.PasswordHashRequired, nameof(passwordHash));
         }
 
         return new Editor

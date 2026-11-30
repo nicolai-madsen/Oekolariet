@@ -1,0 +1,16 @@
+namespace Oekolariet.Application.Common.Errors;
+
+internal static class ApplicationErrorMessages
+{
+    public const string LoginCredentialsRequired = "Email og adgangskode er påkrævet.";
+    public const string DraftAlreadyExists = "Der findes allerede en kladde til denne udstilling.";
+    public const string ExhibitionMustBePublished = "Spillet kan først startes, når udstillingen er udgivet.";
+    public const string GameHasNotExpired = "Spillets tid er endnu ikke udløbet.";
+
+    public static string ActiveVersionMissing(Guid versionId) =>
+    $"Aktiv version {versionId} mangler i databasen.";
+    public static string GameVersionMissing(Guid versionId) =>
+    $"Spillets udstillingsversion {versionId} mangler i databasen.";
+    public static string ResourceNotFound(string resourceName, Guid id) =>
+    $"{resourceName} med id {id} blev ikke fundet.";
+}

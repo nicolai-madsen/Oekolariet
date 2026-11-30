@@ -1,4 +1,5 @@
 using Oekolariet.Domain.Content;
+using Oekolariet.Domain.Exceptions;
 
 namespace Oekolariet.Domain.Aggregates.Drafts;
 
@@ -17,14 +18,14 @@ public sealed class Draft
     {
         if (exhibitionId == Guid.Empty)
         {
-            throw new ArgumentException("ExhibitionId må ikke være tomt.", nameof(exhibitionId));
+            throw new ArgumentException(DomainErrorMessages.ExhibitionIdRequired, nameof(exhibitionId));
         }
 
         ArgumentNullException.ThrowIfNull(content);
 
         if (string.IsNullOrWhiteSpace(updatedBy))
         {
-            throw new ArgumentException("UpdateBy er påkrævet.", nameof(updatedBy));
+            throw new ArgumentException(DomainErrorMessages.UpdatedByRequired, nameof(updatedBy));
         }
 
         return new Draft
@@ -44,7 +45,7 @@ public sealed class Draft
 
         if (string.IsNullOrWhiteSpace(updatedBy))
         {
-            throw new ArgumentException("UpdatedBy er påkrævet.", nameof(updatedBy));
+            throw new ArgumentException(DomainErrorMessages.UpdatedByRequired, nameof(updatedBy));
         }
 
         Content = content;

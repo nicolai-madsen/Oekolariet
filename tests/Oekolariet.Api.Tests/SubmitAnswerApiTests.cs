@@ -134,4 +134,29 @@ public sealed class SubmitAnswerApiTests(ApiTestFixture fixture)
             }
         }
     }
+    [Fact]
+    public async Task SubmitAnswer_AtDeadline_ReturnsConflict()
+    {
+        var clock = new TestClock(
+            new DateTimeOffset(2026, 11, 28, 10, 0, 0, TimeSpan.Zero));
+
+        await using var factory = fixture.CreateFactoryWithClock(clock);
+        using var client = factory.CreateClient();
+
+        using var startResponse = await client.PostAsJsonAsync(
+            "/api/v1/games", new StartGameRequest(SeedIds.Exhibition, "odder"));
+
+        Assert.Equal(HttpStatusCode.Created, startResponse.StatusCode);
+
+        var game = Assert.IsType<SortingGameDto>(
+            await startResponse.Content.ReadFromJsonAsync<GameDto>());
+
+        var answer = new AnswerRequest(game.Items.First().Id, game.Categories.First().Id);
+        clock.UtcNow = new DateTimeOffset(game.EndsAtUtc, TimeSpan.Zero);
+
+        using var response = await client.PostAsJsonAsync(
+            $"/api/v1/games/{game.GameId}/answers", answer);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
 }

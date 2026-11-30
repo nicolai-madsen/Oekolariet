@@ -1,9 +1,11 @@
 @page "/"
+@using Oekolariet.CmsClient.Services
+@inject AuthClient Auth
 @inject IConfiguration Configuration
 
 <PageTitle>Økolariet CMS</PageTitle>
 
-<h1>Økolariet CMS</h1>
+<h1>Velkommen, @Auth.Email</h1>
 
 @if (_exhibitionId is null)
 {

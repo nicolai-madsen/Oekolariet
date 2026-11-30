@@ -24,7 +24,7 @@ public sealed class CompleteExpiredGameHandler(
 
         if (clock.GetUtcNow().UtcDateTime < game.EndsAt)
         {
-            throw new ConflictException("Spillets tid er endnu ikke udløbet.");
+            throw new ConflictException(ApplicationErrorMessages.GameHasNotExpired);
         }
 
         // Use the deadline so a delayed request counts on the day the round ended.
