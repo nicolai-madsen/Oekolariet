@@ -1,0 +1,81 @@
+@page "/login"
+
+@using System.ComponentModel.DataAnnotations
+@using Oekolariet.CmsClient.Services
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Log ind</PageTitle>
+<h1>Log ind</h1>
+
+<EditForm Model="_model" OnValidSubmit="LoginAsync">
+	<DataAnnotationsValidator />
+
+	<div class="mb-3">
+		<label for="email">Email</label>
+		<InputText id="email" class="form-control" @bind-Value="_model.Email" />
+		<ValidationMessage For="@(() => _model.Email)" />
+	</div>
+
+	<div class="mb-3">
+		<label for="password">Adgangskode</label>
+		<InputText id="password" type="password" class="form-control" @bind-Value="_model.Password" />
+		<ValidationMessage For="@(() => _model.Password)" />
+	</div>
+
+	@if (_error is not null)
+	{
+		<p class="error">@_error</p>
+	}
+
+	<button type="submit" class="btn btn-primary" disabled="@_loggingIn">Log ind</button>
+</EditForm>
+
+@code {
+	// The form's model. [Required] is checked in the browser before we call the API (Web 3 Forms og Validation)
+	private class LoginModel
+	{
+		[Required(ErrorMessage = "Skriv din email.")]
+		[EmailAddress(ErrorMessage = "Det er ikke en gyldig email.")]
+		public string Email { get; set; } = "";
+
+		[Required(ErrorMessage = "Skriv din adgangskode.")]
+		public string Password { get; set; } = "";
+	}
+
+	private LoginModel _model = new LoginModel();
+
+	private string? _error;
+
+	private bool _loggingIn;
+
+	// Only runs when the form is valid (OnValidSubmit)
+	private async Task LoginAsync()
+	{
+		_loggingIn = true;
+		_error = null;
+
+		try
+		{
+			bool ok = await Auth.LoginAsync(_model.Email, _model.Password);
+
+			if (ok)
+			{
+				Navigation.NavigateTo("/"); // go to the front page after login
+			}
+			else
+			{
+				// Same message for wrong email and wrong password, so nobody can find out which emails exist
+				_error = "Forkert email eller adgangskode.";
+			}
+		}
+		catch (HttpRequestException)
+		{
+			_error = "Kunne ikke logge ind. Tjek API status";
+		}
+		finally
+		{
+			_loggingIn = false;
+		}
+	}
+}

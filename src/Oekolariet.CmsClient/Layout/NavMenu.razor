@@ -1,29 +1,67 @@
+@using Oekolariet.CmsClient.Services
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+@inject IConfiguration Configuration
+@inject IJSRuntime JS
+
+@* Top bar: app name, and the ≡ button that only shows on small screens *@
 <div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Oekolariet.CmsClient</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
+	<div class="container-fluid">
+		<a class="navbar-brand" href="">Økolariet Administration</a>
+		<button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+			<span class="navbar-toggler-icon"></span>
+		</button>
+	</div>
 </div>
 
+@* The menu items. On small screens they are hidden until ≡ is clicked *@
 <div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-    </nav>
+	<nav class="nav flex-column">
+		<div class="nav-item px-3">
+			<NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+				<span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+			</NavLink>
+		</div>
+
+		@* The draft page for this exhibition *@
+		<div class="nav-item px-3">
+			<NavLink class="nav-link" href="@($"exhibitions/{_exhibitionId}/draft")">
+				Kladde
+			</NavLink>
+		</div>
+
+		@* A button, not a link, because it must log out before it changes page *@
+		<div class="nav-item px-3 logout-item">
+			<button class="nav-link btn btn-link logout" @onclick="Logout">
+				Log ud (@Auth.Email)
+			</button>
+		</div>
+	</nav>
 </div>
 
 @code {
-    private bool collapseNavMenu = true;
+	private bool collapseNavMenu = true;    // true = menu items are hidden (small screens)
 
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+	private string? _exhibitionId;
 
-    private void ToggleNavMenu()
-    {
-        collapseNavMenu = !collapseNavMenu;
-    }
+	private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+	protected override void OnInitialized()
+	{
+		// Same exhibition as on the front page (wwwroot/appsettings.json)
+		_exhibitionId = Configuration["ExhibitionId"];
+	}
+
+	private void ToggleNavMenu()
+	{
+		collapseNavMenu = !collapseNavMenu;
+	}
+
+	// Forget the token, show a popup, and go back to the login page
+	private async Task Logout()
+	{
+		Auth.Logout();
+		await JS.InvokeVoidAsync("alert", "Du er nu logget ud.");
+		Navigation.NavigateTo("/login");
+	}
 }
