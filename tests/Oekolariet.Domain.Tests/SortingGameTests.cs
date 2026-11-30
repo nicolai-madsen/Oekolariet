@@ -56,7 +56,7 @@ public class SortingGameTests
     }
 
     [Fact]
-    public void EnsureCategoryExists_WithCategoryFromQuiz_CompletesSuccessfully()
+    public void EnsureCategoryExists_WithCategoryFromSortingGame_CompletesSuccessfully()
     {
         var game = CreateGame();
 

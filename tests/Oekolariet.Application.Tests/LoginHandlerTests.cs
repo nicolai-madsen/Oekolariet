@@ -79,7 +79,7 @@ public class LoginHandlerTests
     [InlineData("   ", "   ")]   // only spaces
     public async Task HandleAsync_BlankEmailOrPassword_Throws(string email, string password)
     {
-        // Act & Assert: ArgumentException (= 400)
+        // Act & Assert: a ValidationException is thrown, and no token was made
         await Assert.ThrowsAsync<ValidationException>(() =>
     CreateHandler().HandleAsync(
         new LoginRequestDto(email, password),

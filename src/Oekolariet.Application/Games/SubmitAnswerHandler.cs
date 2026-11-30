@@ -2,7 +2,6 @@ using Oekolariet.Application.Common;
 using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Shared.Games;
-using Oekolariet.Domain.Exceptions;
 
 
 namespace Oekolariet.Application.Games;
@@ -37,14 +36,9 @@ public sealed class SubmitAnswerHandler(
 
         var answeredAtUtc = clock.GetUtcNow().UtcDateTime;
 
-        try
-        {
-            isCorrect = game.SubmitAnswer(item, categoryId, answeredAtUtc);
-        }
-        catch (DomainConflictException ex)
-        {
-            throw new ConflictException(ex.Message);
-        }
+
+        isCorrect = game.SubmitAnswer(item, categoryId, answeredAtUtc);
+
 
         var answeredCount = game.Answers.Count;
         var totalCount = content.Items.Count;
