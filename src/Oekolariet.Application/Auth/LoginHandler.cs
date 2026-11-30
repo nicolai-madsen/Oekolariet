@@ -1,4 +1,5 @@
 using Oekolariet.Shared.Auth;
+using Oekolariet.Application.Common.Errors;
 
 namespace Oekolariet.Application.Auth;
 
@@ -11,10 +12,10 @@ public sealed class LoginHandler(
     // Returns a token, or null if the email or password is wrong (the endpoint turns null into 401)
     public async Task<LoginResponseDto?> HandleAsync(LoginRequestDto request, CancellationToken ct)
     {
-        // Both fields are required (an ArgumentException becomes 400 in the API)
+        // Both fields are required (a ValidationException becomes 400 in the API)
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
         {
-            throw new ArgumentException("Email og adgangskode er påkrævet.");
+            throw new ValidationException("Email og adgangskode er påkrævet.");
         }
 
         // 1. Find the editor with this email

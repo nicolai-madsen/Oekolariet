@@ -19,8 +19,7 @@ internal sealed class ProblemDetailsExceptionHandler(
             ConflictException => (StatusCodes.Status409Conflict, "Konflikt"),
             DomainException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
 
-            // Login still uses ArgumentException for missing credentials.
-            ArgumentException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
+            ValidationException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
             _ => (0, string.Empty),
         };
 

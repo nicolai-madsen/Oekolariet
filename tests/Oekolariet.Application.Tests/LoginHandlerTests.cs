@@ -2,6 +2,7 @@ using Moq;
 using Oekolariet.Application.Auth;
 using Oekolariet.Domain.Aggregates.Editors;
 using Oekolariet.Shared.Auth;
+using Oekolariet.Application.Common.Errors;
 
 namespace Oekolariet.Application.Tests;
 
@@ -79,6 +80,9 @@ public class LoginHandlerTests
     public async Task HandleAsync_BlankEmailOrPassword_Throws(string email, string password)
     {
         // Act & Assert: ArgumentException (= 400)
-        await Assert.ThrowsAsync<ArgumentException>(() => CreateHandler().HandleAsync(new LoginRequestDto(email, password), CancellationToken.None));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+    CreateHandler().HandleAsync(
+        new LoginRequestDto(email, password),
+        CancellationToken.None));
     }
 }
