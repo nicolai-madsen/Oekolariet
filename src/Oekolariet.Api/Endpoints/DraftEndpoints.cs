@@ -62,7 +62,7 @@ internal static class DraftEndpoints
         var userEmail = user.FindFirstValue(ClaimTypes.Email)
             ?? throw new InvalidOperationException("The token has no email attached");
 
-        var dto = await handler.HandleASync(exhibitionId, request, userEmail, ct);
+        var dto = await handler.HandleAsync(exhibitionId, request, userEmail, ct);
 
         return TypedResults.Ok(dto);
     }
