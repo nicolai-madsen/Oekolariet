@@ -14,7 +14,7 @@ namespace Oekolariet.Application.Drafts;
 internal static class DraftMappings
 {
     public static DraftDto ToDto(this Draft draft) =>
-        new (
+        new(
             draft.ExhibitionId,
             draft.BasedOnVersionId,
             draft.UpdatedAt,
@@ -34,13 +34,18 @@ internal static class DraftMappings
             game.Categories.Select(c => c.ToDto()).ToList(),
             game.Items.Select(i => new EditorItemDto(i.Id, i.Name, i.MediaId, i.CorrectCategoryId, i.Explanation)).ToList());
 
-    private static ExhibitionContent ToContent(this DraftDto dto) =>
+    // Handles DTO --> Domain conversion for the DraftDto back to a Draft object.
+    // Only the content is mapped. ExhibitionId, BasedOnVersionId, UpdatedAt and UpdatedBy are readonly, according to api spec, so the server decides them.
+    // Method is the entry point for converting a DraftDto to a Draft object.
+    // All other private methods are helper methods for converting the nested objects within the DraftDto.
+    public static ExhibitionContent ToContent(this DraftDto dto) =>
         new(
             dto.Theme.ToDomain(),
             dto.Pages.Select(p => p.ToDomain()).ToList(),
             dto.Tiles.Select(t => t.ToDomain()).ToList(),
             dto.Game.ToDomain());
 
+    // Weird arrow syntax is an expression-bodied member, which is basically just { return ...; }
     private static Theme ToDomain(this ThemeDto theme) => new Theme(
         theme.PrimaryColor,
         theme.SecondaryColor,
@@ -49,12 +54,14 @@ internal static class DraftMappings
         theme.BackgroundMediaId
     );
 
+    // Methods are called the same; "ToDomain". This is called overloading and the compiler knows which one to call based on the type of the argument.
     private static Page ToDomain(this PageDto page) => new
         (page.Id, page.Order, ParseEnum<PageLayout>(page.Layout, "layout"), page.Title, page.Body, page.MediaId);
 
-    private static Tile ToDomain(this TileDto tile) => new Tile(
+    private static Tile ToDomain(this TileDto tile) =>
         new(ParseEnum<TileType>(tile.Type, "type"), tile.Title, tile.MediaId);
 
+    // EditorGameDto is polymorphic, so we switch on which family member it actually is.
     private static SortingGame ToDomain(this EditorGameDto game) => game switch
     {
         SortingEditorGameDto s => new SortingGame(
@@ -66,8 +73,23 @@ internal static class DraftMappings
         _ => throw new ArgumentException($"Ukendt spiltype: {game.GetType().Name}")
     };
 
+    // DTO carry enums as strings (per the api spec), so we gotta parse them back.
+    // IsDefined is needed because TryParse will happily accept "42" and turn it into (PageLayout)42, which is not what we want.
+    // We want to throw an exception if the value is not a valid enum value.
+    // T is a placeholder for Type. It allows us to write a method that works with any enum type.
+    // It says; "T Must Be an Enum"
     private static T ParseEnum<T>(string value, string field) where T : struct, Enum
-        Enum.TryParse<T>(value, ignoreCase: true, out var result) && Enum.IsDefined(result))
-        ? result
-        : throw new ArgumentException($"{value} er ikke en gyldig værdi for {field}");
+    {
+        bool parsed = Enum.TryParse<T>(value, ignoreCase: true, out var result);
+
+        if (parsed && Enum.IsDefined(result))
+        {
+            return result;
+
+        }
+        else
+        {
+            throw new ArgumentException($"{value} er ikke en gyldig værdi for {field}");
+        }
+    }
 }
