@@ -4,6 +4,8 @@ using Oekolariet.Domain.Content;
 using Oekolariet.Shared.Drafts;
 using Oekolariet.Shared.Games;
 using Oekolariet.Shared.Exhibitions;
+using Oekolariet.Application.Common.Errors;
+
 
 namespace Oekolariet.Application.Drafts;
 
@@ -65,12 +67,12 @@ internal static class DraftMappings
     private static SortingGame ToDomain(this EditorGameDto game) => game switch
     {
         SortingEditorGameDto s => new SortingGame(
-            s.Intro,
-            s.Title,
-            s.DurationSeconds,
-            s.Categories.Select(c => new Category(c.Id, c.Name, c.MediaId)).ToList(),
-            s.Items.Select(i => new SortingItem(i.Id, i.Name, i.MediaId, i.CorrectCategoryId, i.Explanation)).ToList()),
-        _ => throw new ArgumentException($"Ukendt spiltype: {game.GetType().Name}")
+            Title: s.Title,
+            Intro: s.Intro,
+            DurationSeconds: s.DurationSeconds,
+            Categories: s.Categories.Select(c => new Category(c.Id, c.Name, c.MediaId)).ToList(),
+            Items: s.Items.Select(i => new SortingItem(i.Id, i.Name, i.MediaId, i.CorrectCategoryId, i.Explanation)).ToList()),
+        _ => throw new ValidationException($"Ukendt spiltype: {game.GetType().Name}")
     };
 
     // DTO carry enums as strings (per the api spec), so we gotta parse them back.
@@ -89,7 +91,7 @@ internal static class DraftMappings
         }
         else
         {
-            throw new ArgumentException($"{value} er ikke en gyldig værdi for {field}");
+            throw new ValidationException($"{value} er ikke en gyldig værdi for {field}");
         }
     }
 }

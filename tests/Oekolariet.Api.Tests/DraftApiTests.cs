@@ -70,26 +70,33 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
         var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
 
-        // Create a draft first
+        // Create a draft first (POST)
         using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
         var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
         Assert.NotNull(draft);
 
-        // "with" copies the record and replaces the listed properties
+        // "with" copies the record and replaces the listed properties (PUT)
         var request = draft with
         {
             UpdatedBy = "hacker@evildude.com", // this should be ignored by the server
-            Pages = [new PageDto(Guid.NewGuid(), 1, "TextOnly", "Welcome, son", "Ændret via PUT", null)]
+            Pages = [new PageDto(Guid.NewGuid(), 1, "TextOnly", "Welcome, son", "Ændret via PUT", null)],
+            Game = new SortingEditorGameDto("GameTitle", "GameIntro", 60, [], [])
         };
 
         using var putResponse = await fixture.EditorClient.PutAsJsonAsync(path, request);
         Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
 
-        // Read it back with NEW request, so we can prove it was  saved
+        // Read it back with NEW request, so we can prove it was  saved (GET)
         var saved = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
         Assert.NotNull(saved);
         Assert.Equal("Ændret via PUT", Assert.Single(saved.Pages).Body);
         Assert.Equal("admin@oekolariet.test", saved.UpdatedBy);
+
+        // GET #2 but with game
+        var game = Assert.IsType<SortingEditorGameDto>(saved.Game);
+        Assert.Equal("GameTitle", game.Title);
+        Assert.Equal("GameIntro", game.Intro);
+        Assert.Equal(60, game.DurationSeconds);
     }
 
     [Fact]
