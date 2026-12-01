@@ -667,6 +667,17 @@ components:
         body: { type: [string, "null"], maxLength: 2000 }
         mediaId: { type: [string, "null"], format: uuid }
 
+    GameType:
+      type: string
+      enum: [Sorting]
+    Category:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 50 }
+        mediaId: { type: [string, "null"], format: uuid }
+
     #  //////////////////////////////
     # ///GUEST: ACTIVE VERSION//////
     #//////////////////////////////
