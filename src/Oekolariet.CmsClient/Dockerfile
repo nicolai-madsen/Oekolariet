@@ -18,4 +18,7 @@ RUN dotnet publish "src/Oekolariet.CmsClient/Oekolariet.CmsClient.csproj" -c Rel
 # Stage 2: serve the static files with nginx (no .NET needed)
 FROM nginx:alpine AS final
 COPY --from=build /app/publish/wwwroot /usr/share/nginx/html
+
+# Use our nginx settings, so refresh on /login does not give 404
+COPY src/Oekolariet.CmsClient/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
