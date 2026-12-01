@@ -6,7 +6,7 @@ namespace Oekolariet.Infrastructure.Tests;
 
 // Tests the real ExhibitionContentJsonConverter (the one EF uses for the ContentJson column)
 // against content that was stored before tiles got keys.
-public class ExhibitionContentLegacyJsonTests
+public class ExhibitionContentJsonConverterTests
 {
     [Fact]
     public void Existing_content_json_with_type_Quiz_gets_key_quiz_and_keeps_title_and_mediaId()
