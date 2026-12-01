@@ -4,7 +4,6 @@ namespace Oekolariet.Domain.Tests;
 public class TileTests
 {
     [Fact]
-    
     public void Create_WithValidValues_ReturnsExpected()
     {
         // Arrange / Act

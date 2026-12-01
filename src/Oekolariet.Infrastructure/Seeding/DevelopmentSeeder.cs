@@ -39,9 +39,8 @@ internal static class DevelopmentSeeder
             [
             new Tile("hierarchy", ParentKey: null, Order: 1, "Affaldshierarkiet", Body: null, MediaId: null),
             new Tile("quiz", ParentKey: null, Order: 2, "Sorteringsquizzen", Body: null, MediaId: null),
-            new Tile("journey", ParentKey:  null, Order: 3, "Materialernes rejse", Body: null, MediaId: null),
+            new Tile("journey", ParentKey: null, Order: 3, "Materialernes rejse", Body: null, MediaId: null),
             new Tile("offer", ParentKey: null, Order: 4, "RessourceCenter Vejles tilbud", Body: null, MediaId: null),
-
             ],
             new SortingGame(
                 Title: "Sorter affaldet",
