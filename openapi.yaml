@@ -653,22 +653,18 @@ components:
         mediaId: { type: [string, "null"], format: uuid }
     TileDto:
       type: object
-      required: [type]
+      required: [key, order, title]
       properties:
-        type:
+        key:
           type: string
-          enum: [Hierarchy, Quiz, Journey, Offer]
-        title: { type: [string, "null"] }
-        mediaId: { type: [string, "null"], format: uuid }
-    GameType:
-      type: string
-      enum: [Sorting]
-    Category:
-      type: object
-      required: [id, name]
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string, minLength: 1, maxLength: 50 }
+          maxLength: 64
+          description: Stable id. Front-page tiles use hierarchy, quiz, journey and offer.
+        parentKey:
+          type: [string, "null"]
+          description: Key of the tile this one belongs to. Null for front-page tiles.
+        order: { type: integer }
+        title: { type: string }
+        body: { type: [string, "null"], maxLength: 2000 }
         mediaId: { type: [string, "null"], format: uuid }
 
     #  //////////////////////////////
