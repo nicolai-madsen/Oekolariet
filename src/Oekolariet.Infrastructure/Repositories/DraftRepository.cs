@@ -6,6 +6,7 @@ namespace Oekolariet.Infrastructure.Repositories;
 
 internal sealed class DraftRepository(OekolarietDbContext db) : IDraftRepository
 {
+    // No "AsNoTracking" here, because we want to update the draft after fetching it
     public Task<Draft?> GetByExhibitionIdAsync(Guid exhibitionId, CancellationToken ct)
     {
         return db.Drafts.FirstOrDefaultAsync(d => d.ExhibitionId == exhibitionId, ct);

@@ -1,9 +1,6 @@
 @exhibitionId = 9b1d5e2a-0c4f-4e7a-9a51-3f1c0e8b0001
 # Start the database and run the API in Visual Studio.
-# At the top of this file, add a line like: @baseUrl = https://localhost:7137
-# Use the address shown after "Now listening on" in your API output.
-# Click "Send request" above the request you want to test.
-# When you are done testing, delete the @baseUrl line you added.
+# Pick an environment in the dropdown at the top right: "vs" (API from Visual Studio) or "docker" (docker compose up).
 # To test a specific game, copy gameId from the POST /api/v1/games response, add @gameId = <copied ID> at the top of this file, and delete that line after testing.
 
 
@@ -98,3 +95,34 @@ GET {{baseUrl}}/api/v1/games/{{gameId}}/highscores?period=month
 
 ### Guest: complete a round after its timer expires
 POST {{baseUrl}}/api/v1/games/{{gameId}}/complete-expired
+
+
+### CMS: Replace Draft (Expected: 200, updatedBy = admin, NOT hacker@evildude.com)
+PUT {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "updatedBy": "hacker@evil.dk",
+  "theme": { "primaryColor": "#2E7D32", "secondaryColor": "#A5D6A7", "fontFamily": "K2D", "logoMediaId": null, "backgroundMediaId": null },
+  "pages": [
+    { "id": "11111111-1111-1111-1111-111111111111", "order": 1, "layout": "TextOnly", "title": "Velkommen", "body": "Ændret via PUT", "mediaId": null }
+  ],
+  "tiles": [],
+  "game": { "type": "Sorting", "title": "Sortér", "intro": "", "durationSeconds": 30, "categories": [], "items": [] }
+}
+
+
+### CMS: Replace Draft with invalid layout (expected: 400)
+PUT {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "theme": { "primaryColor": "#2E7D32", "secondaryColor": "#A5D6A7", "fontFamily": "K2D", "logoMediaId": null, "backgroundMediaId": null },
+  "pages": [
+    { "id": "11111111-1111-1111-1111-111111111111", "order": 1, "layout": "7", "title": "x", "body": "x", "mediaId": null }
+  ],
+  "tiles": [],
+  "game": { "type": "Sorting", "title": "", "intro": "", "durationSeconds": 30, "categories": [], "items": [] }
+}
