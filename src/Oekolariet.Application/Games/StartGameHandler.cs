@@ -34,14 +34,14 @@ public sealed class StartGameHandler(
         // Check if the exhibition has an active version (published)
         if (exhibition.ActiveVersionId is not Guid versionId)
         {
-            throw new ConflictException("Spillet kan først startes, når udstillingen er udgivet.");
+            throw new ConflictException(ApplicationErrorMessages.ExhibitionMustBePublished);
         }
 
         var exhibitionVersion = await versions.GetByIdAsync(versionId, ct);
         // Check if the active version exists in the database
         if (exhibitionVersion is null)
         {
-            throw new InvalidOperationException($"Aktiv version {versionId} mangler i databasen.");
+            throw new InvalidOperationException(ApplicationErrorMessages.ActiveVersionMissing(versionId));
         }
 
         var content = exhibitionVersion.Content.Game;

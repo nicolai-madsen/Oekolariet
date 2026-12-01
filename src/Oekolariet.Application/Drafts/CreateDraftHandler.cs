@@ -26,7 +26,7 @@ public sealed class CreateDraftHandler(
         // Enforce "max one draft per exhibition" rule
         if (await drafts.GetByExhibitionIdAsync(exhibitionId, ct) is not null)
         {
-            throw new ConflictException("Der findes allerede en kladde til denne udstilling.");
+            throw new ConflictException(ApplicationErrorMessages.DraftAlreadyExists);
         }
 
         // Make a copy of the active version, or empty
@@ -36,7 +36,7 @@ public sealed class CreateDraftHandler(
         if (exhibition.ActiveVersionId is Guid activeVersionId)
         {
             var activeVersion = await versions.GetByIdAsync(activeVersionId, ct)
-                ?? throw new InvalidOperationException($"Aktiv version {activeVersionId} mangler i databasen.");
+                ?? throw new InvalidOperationException(ApplicationErrorMessages.ActiveVersionMissing(activeVersionId));
 
             content = activeVersion.Content;
             basedOnVersionId = activeVersion.Id;

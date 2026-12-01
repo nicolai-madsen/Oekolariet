@@ -107,4 +107,32 @@ public sealed class StartGameApiTests(ApiTestFixture fixture)
         var savedAvatarKey = await fixture.GetSavedAvatarKeyAsync(game.GameId);
         Assert.Equal(SelectedAvatarKey, savedAvatarKey);
     }
+
+    [Fact]
+    public async Task StartGame_WhenClockThrowsArgumentException_ReturnsInternalServerError()
+    {
+        await using var factory = fixture.CreateFactoryWithClock(new FailingClock());
+        using var client = factory.CreateClient();
+
+        var request = new StartGameRequest(SeedIds.Exhibition, "odder");
+        using var response = await client.PostAsJsonAsync("/api/v1/games", request);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+    }
+
+    private sealed class FailingClock : TimeProvider // A clock that throws an exception to simulate a failure in the time provider.
+    {
+        public override DateTimeOffset GetUtcNow() =>
+            throw new ArgumentException("Unexpected clock failure.");
+    }
+
+    [Fact]
+    public async Task StartGame_WithEmptyAvatarKey_ReturnsBadRequest()
+    {
+        var request = new StartGameRequest(SeedIds.Exhibition, ""); // An empty avatar key should be considered invalid input.
+
+        using var response = await fixture.Client.PostAsJsonAsync("/api/v1/games", request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }

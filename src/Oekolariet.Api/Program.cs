@@ -23,6 +23,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<GetActiveVersionHandler>();
 
 // Draft services
+builder.Services.AddScoped<ReplaceDraftHandler>();
 builder.Services.AddScoped<CreateDraftHandler>();
 builder.Services.AddScoped<GetDraftHandler>();
 

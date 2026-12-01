@@ -24,7 +24,7 @@ public sealed class GetHighscoresHandler(
         var game = await games.GetByIdAsync(gameId, ct);
         if (game is null)
         {
-            throw new NotFoundException("Game", gameId);
+            throw new NotFoundException("Spil", gameId);
         }
 
         var today = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), DanishTimeZone).Date;
