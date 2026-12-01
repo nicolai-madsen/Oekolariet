@@ -1,0 +1,211 @@
+/* Økolariet CMS theme.
+   Loaded after app.css (see index.html), so it wins over the Blazor template styles.
+   Colors and fonts gathered in one place. Change a variable here, and the whole CMS follows. */
+
+/* "html:root" is a tiny bit more specific than ":root", so these win over Radzen's theme,
+   which is loaded later in <head>. That way Radzen buttons/inputs get our colors and font too. */
+html:root {
+  --cms-green-dark: #1e3a2a; /* sidebar */
+  --cms-green: #2e5e3e; /* primary buttons, active menu item */
+  --cms-green-light: #e7efe8; /* hover, soft backgrounds */
+  --cms-orange: #f2a04b; /* "Vis udstillingen" */
+  --cms-bg: #f4f3ee; /* page background */
+  --cms-card: #ffffff;
+  --cms-border: #e3e1d9;
+  --cms-text: #1f2a22;
+  --cms-muted: #6b7268;
+  --cms-danger: #b4432f;
+  --cms-warning-bg: #fdf0c9;
+  --cms-radius: 10px;
+  --cms-font-body: 'K2D', 'Helvetica Neue', Arial, sans-serif;
+  --cms-font-heading: 'Oswald', 'Arial Narrow', sans-serif;
+  /* Radzen (used by the login page) */
+  --rz-primary: var(--cms-green);
+  --rz-primary-light: #4a7d5a;
+  --rz-primary-dark: var(--cms-green-dark);
+  --rz-on-primary: #ffffff;
+  --rz-text-font-family: var(--cms-font-body);
+}
+
+html, body {
+  font-family: var(--cms-font-body);
+  color: var(--cms-text);
+  background: var(--cms-bg);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--cms-font-heading);
+  font-weight: 600;
+  color: var(--cms-text);
+  letter-spacing: 0.01em;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-bottom: 0.25rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+a, .btn-link {
+  color: var(--cms-green);
+}
+
+/* -------- Page header with title on the left, actions on the right -------- */
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+  .page-header .subtitle {
+    color: var(--cms-muted);
+    margin: 0;
+  }
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ------- Cards ------ */
+
+.card-cms {
+  background: var(--cms-card);
+  border: 1px solid var(--cms-border);
+  border-radius: var(--cms-radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+/* ------- Form fields -------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+}
+
+  .field label,
+  .field .label {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .field input,
+  .field textarea,
+  .field select {
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--cms-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--cms-text);
+  }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--cms-green);
+      box-shadow: 0 0 0 3px var(--cms-green-light);
+    }
+
+  .field .hint {
+    font-size: 0.8rem;
+    color: var(--cms-muted);
+  }
+
+/* ------- Buttons -------- */
+
+.btn-cms {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 8px;
+  border: 1px solid var(--cms-green);
+  background: var(--cms-green);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+  .btn-cms:hover {
+    background: var(--cms-green-dark);
+    color: #fff;
+  }
+
+  .btn-cms:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .btn-cms.secondary {
+    background: #fff;
+    color: var(--cms-green);
+  }
+
+    .btn-cms.secondary:hover {
+      background: var(--cms-green-light);
+    }
+
+  .btn-cms.danger {
+    background: #fff;
+    color: var(--cms-danger);
+    border-color: var(--cms-danger);
+  }
+
+/* ------- Status pills and messages --------- */
+
+.pill {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--cms-warning-bg);
+  color: #7a5a12;
+}
+
+  .pill.ok {
+    background: var(--cms-green-light);
+    color: var(--cms-green);
+  }
+
+.message {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--cms-green-light);
+  color: var(--cms-green);
+  margin-bottom: 1rem;
+}
+
+  .message.error,
+  p.error {
+    background: #fbe9e5;
+    color: var(--cms-danger);
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+  }
+
+.muted {
+  color: var(--cms-muted);
+}

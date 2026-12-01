@@ -3,17 +3,27 @@
 @inject AuthClient Auth
 @inject IConfiguration Configuration
 
-<PageTitle>Økolariet CMS</PageTitle>
+<PageTitle>Oversigt – Økolariet CMS</PageTitle>
 
-<h1>Velkommen, @Auth.Email</h1>
+<div class="page-header">
+	<div>
+		<h1>Oversigt</h1>
+		<p class="subtitle">Velkommen, @Auth.Email</p>
+	</div>
+</div>
 
 @if (_exhibitionId is null)
 {
-	<p class="error">Exhibition mangler i wwwroot/appsettings.json</p>
+	<p class="error">ExhibitionId mangler i wwwroot/appsettings.json</p>
 }
 else
 {
-	<a href="@($"exhibitions/{_exhibitionId}/draft")">Gå til kladden</a>
+	<div class="card-grid">
+		<a class="card-cms overview-card" href="@($"exhibitions/{_exhibitionId}/draft")">
+			<h2>Indhold</h2>
+			<p class="muted">Ret tekster og sider i kladden, og gem dem.</p>
+		</a>
+	</div>
 }
 
 @code {

@@ -4,63 +4,53 @@
 @inject IConfiguration Configuration
 @inject IJSRuntime JS
 
-@* Top bar: app name, and the ≡ button that only shows on small screens *@
-<div class="top-row ps-3 navbar navbar-dark">
-	<div class="container-fluid">
-		<a class="navbar-brand" href="">Økolariet Administration</a>
-		<button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-			<span class="navbar-toggler-icon"></span>
-		</button>
+<div class="nav-wrapper">
+	<div class="brand">
+		<div class="brand-name">ØKOLARIET</div>
+		<div class="brand-sub">Administration</div>
 	</div>
-</div>
 
-@* The menu items. On small screens they are hidden until ≡ is clicked *@
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-	<nav class="nav flex-column">
-		<div class="nav-item px-3">
-			<NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-				<span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-			</NavLink>
-		</div>
+	<nav class="menu">
+		<NavLink class="menu-item" href="" Match="NavLinkMatch.All">Oversigt</NavLink>
 
-		@* The draft page for this exhibition *@
+		@* The draft page for this exhibition (only if ExhibitionId in appsettings.json is a valid Guid) *@
 		@if (_hasExhibitionId)
 		{
-			<div class="nav-item px-3">
-				<NavLink class="nav-link" href="@($"exhibitions/{_exhibitionId}/draft")">
-					Kladde
-				</NavLink>
-			</div>
+			<NavLink class="menu-item" href="@($"exhibitions/{_exhibitionId}/draft")">Indhold</NavLink>
+		}
+	</nav>
+
+	<div class="bottom">
+		@* Open the guest screen in a new tab, so the editor can see the published exhibition *@
+		@if (!string.IsNullOrWhiteSpace(_guestClientUrl))
+		{
+			<a class="show-exhibition" href="@_guestClientUrl" target="_blank" rel="noopener">Vis udstillingen</a>
 		}
 
 		@* A button, not a link, because it must log out before it changes page *@
-		<div class="nav-item px-3 logout-item">
-			<button class="nav-link btn btn-link logout" @onclick="Logout">
-				Log ud (@Auth.Email)
-			</button>
+		<button class="logout" @onclick="Logout">Log ud</button>
+
+		<div class="logged-in-as">
+			Logget ind som<br />
+			<span>@Auth.Email</span>
 		</div>
-	</nav>
+	</div>
 </div>
 
 @code {
-	private bool collapseNavMenu = true;    // true = menu items are hidden (small screens)
-
 	private Guid _exhibitionId;
 
 	// False if ExhibitionId is missing or not a valid Guid in appsettings.json
 	private bool _hasExhibitionId;
 
-	private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+	// Where the guest screen runs (wwwroot/appsettings.json). The button is hidden if it is missing
+	private string? _guestClientUrl;
 
 	protected override void OnInitialized()
 	{
 		// Same exhibition as on the front page (wwwroot/appsettings.json)
 		_hasExhibitionId = Guid.TryParse(Configuration["ExhibitionId"], out _exhibitionId);
-	}
-
-	private void ToggleNavMenu()
-	{
-		collapseNavMenu = !collapseNavMenu;
+		_guestClientUrl = Configuration["GuestClientUrl"];
 	}
 
 	// Forget the token, show a popup, and go back to the login page
