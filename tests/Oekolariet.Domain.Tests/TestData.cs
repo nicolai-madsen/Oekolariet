@@ -12,7 +12,7 @@ internal static class TestData
         new Theme("#ffffff", "#A5D6A7", "K2D", null, null),
         [new Page(Guid.NewGuid(), 1, PageLayout.TextOnly, "Velkommen!", "Jeg hedder Otto Odder", null)],
         [
-            new Tile(TileType.Hierarchy, "Affald", MediaId: null)
+        new Tile("hierarchy", ParentKey: null, Order: 1, "Affald", Body: null, MediaId: null)
         ],
         SortingGame.Empty);
 

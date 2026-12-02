@@ -18,4 +18,7 @@ RUN dotnet publish "src/Oekolariet.GuestClient/Oekolariet.GuestClient.csproj" -c
 # Stage 2: serve the static files with nginx (no .NET needed)
 FROM nginx:alpine AS final
 COPY --from=build /app/publish/wwwroot /usr/share/nginx/html
+
+#Use our nginx settings to serve the Blazor app and handle routing
+COPY src/Oekolariet.GuestClient/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
