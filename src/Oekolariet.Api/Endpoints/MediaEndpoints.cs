@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Oekolariet.Application.Media;
 using Oekolariet.Shared.Media;
+using Oekolariet.Application.Common.Errors;
+using Oekolariet.Domain.Media;
+
+namespace Oekolariet.Api.Endpoints;
 
 internal static class MediaEndpoints
 {
@@ -31,6 +35,13 @@ internal static class MediaEndpoints
         UploadMediaHandler handler,
         CancellationToken ct)
     {
+
+        // Stop a too big file before it is read into memory (the handler checks again)
+        if (file.Length > ImageFileValidator.MaxSizeBytes)
+        {
+            throw new FileTooLargeException(); // 413
+        }
+
         // Copy the uploaded file into a byte array, so the handler can check the bytes
         using var stream = new MemoryStream();
         await file.CopyToAsync(stream, ct);
