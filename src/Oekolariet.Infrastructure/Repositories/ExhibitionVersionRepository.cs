@@ -11,4 +11,9 @@ internal sealed class ExhibitionVersionRepository(OekolarietDbContext db) : IExh
         // Versioner ændres aldrig, så ingen grund til change tracking.
         return db.ExhibitionVersions.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id, ct);
     }
+
+    public void Add(ExhibitionVersion version)
+    {
+        db.ExhibitionVersions.Add(version);
+    }
 }

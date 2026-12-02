@@ -16,4 +16,9 @@ internal sealed class DraftRepository(OekolarietDbContext db) : IDraftRepository
     {
         db.Drafts.Add(draft);
     }
+
+    public void Remove(Draft draft)
+    {
+        db.Drafts.Remove(draft);
+    }
 }
