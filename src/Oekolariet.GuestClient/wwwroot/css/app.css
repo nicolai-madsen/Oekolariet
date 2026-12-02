@@ -168,3 +168,34 @@ code {
   margin-top: 3rem;
   filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(2px 4px 4px rgba(0, 0, 0, 0.35));
 }
+/* The yellow banner as a taped-up note */
+.page-banner {
+  position: relative;
+}
+
+  /* One piece of tape, centred on the top edge */
+  .page-banner::before {
+    content: "";
+    position: absolute;
+    top: -0.8rem;
+    left: 50%;
+    width: 7rem;
+    height: 1.8rem;
+    transform: translateX(-50%) rotate(-2deg); /* centred, slightly crooked */
+    background: rgba(250, 247, 235, 0.75); /* semi-transparent like real tape */
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  /* A folded-up corner at the bottom right */
+  .page-banner::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 1.8rem;
+    height: 1.8rem;
+    /* bottom-right half = page background (the corner is "gone"),
+     top-left half = the back of the paper, a darker yellow */
+    background: linear-gradient(to top left, #f3efe4 50%, #e2c623 50%);
+    border-top-left-radius: 0.6rem; /* a soft curl instead of a sharp fold */
+  }

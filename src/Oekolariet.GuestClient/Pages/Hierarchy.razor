@@ -28,23 +28,39 @@ else
 
         <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
 
-            <!-- Left: the pyramid with the steps -->
+            <!-- Left: the pyramid -->
             <RadzenColumn Size="12" SizeMD="7">
-                <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
-                    @for (var i = 0; i < _steps.Count; i++)
-                    {
-                        var step = _steps[i];
-                        var index = i;
+                <div class="pyramid-wrap">
 
-                        <RadzenButton class="@($"hierarchy-step {(IsSelected(step) ? "selected" : "")}")"
-                                      Style="@($"--step-color: {ColorFor(step)}; --tilt: {TiltFor(index)}deg; width: {WidthFor(index)}; background-color: {ColorFor(step)}; color: white;")"
-                                      aria-pressed="@(IsSelected(step) ? "true" : "false")"
-                                      Click="@(() => SelectStep(step))">
-                            <span class="step-number">@(index + 1)</span>
-                            <span>@step.Title</span>
-                        </RadzenButton>
-                    }
-                </RadzenStack>
+                    <!-- Layer 1: the decorative paper triangle (not clickable) -->
+                    <div class="pyramid-frame" aria-hidden="true">
+                        <div class="pyramid">
+                            @for (var i = 0; i < _steps.Count; i++)
+                            {
+                                var step = _steps[i];
+                                <div class="pyramid-layer @(IsSelected(step) ? "selected" : "")"
+                                     style="background-color: @ColorFor(step); --grow: @GrowFor(i); clip-path: @TornEdgeFor(i);"></div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Layer 2: the buttons with the white labels, on top of the triangle -->
+                    <div class="pyramid-buttons">
+                        @for (var i = 0; i < _steps.Count; i++)
+                        {
+                            var step = _steps[i];
+                            var index = i;
+
+                            <button type="button"
+                                    class="layer-button @(index == _steps.Count - 1 ? "is-tip" : "")"
+                                    style="--grow: @GrowFor(index); --tilt: @(TiltFor(index))deg;"
+                                    aria-pressed="@(IsSelected(step) ? "true" : "false")"
+                                    @onclick="() => SelectStep(step)">
+                                <span class="layer-label @(IsSelected(step) ? "selected" : "")">@step.Title</span>
+                            </button>
+                        }
+                    </div>
+                </div>
             </RadzenColumn>
 
             <!-- Right: Otto and his speech bubble -->
@@ -72,10 +88,9 @@ else
                             @* The quiz (QuizQuestion) goes here later *@
                         }
                     </RadzenCard>
-
-                    <RadzenImage Path="@(_selectedStep is null ? "images/otto-wave.png" : "images/otto-default.png")"
+                    <RadzenImage Path="images/otto-walk.png"
                                  AlternateText="Otto Odder"
-                                 class="otto-img" />
+                                 class="otto-img hierarchy-otto" />
                 </RadzenStack>
             </RadzenColumn>
         </RadzenRow>
@@ -88,15 +103,15 @@ else
     private const string IntroKey = "hierarchy-intro";
     private const string ExampleSuffix = "-example";
 
-    // Design only: each step's colour, found by Key (same idea as Slots in Home.razor).
-    private const string DefaultColor = "#2E7D32";
+    // Design only: each step's colour, found by Key (earthy colours like a paper collage).
+    private const string DefaultColor = "#4F7A33";
     private static readonly Dictionary<string, string> StepColors = new()
     {
-        ["hierarchy-prevent"] = "#1B7340",
-        ["hierarchy-reuse"] = "#3A8F50",
-        ["hierarchy-recycle"] = "#5E9A35",
-        ["hierarchy-recover"] = "#B07A22",
-        ["hierarchy-dispose"] = "#9C5A36",
+        ["hierarchy-prevent"] = "#8BAA3A",
+        ["hierarchy-reuse"] = "#4F7A33",
+        ["hierarchy-recycle"] = "#A8956A",
+        ["hierarchy-recover"] = "#8A8A84",
+        ["hierarchy-dispose"] = "#7A5B3E",
     };
 
     private ActiveVersionDto? _version;
@@ -171,18 +186,31 @@ else
     private static string ColorFor(TileDto step) =>
         StepColors.GetValueOrDefault(step.Key, DefaultColor);
 
-    // Inverted pyramid: the top step (prevention) is widest, the bottom one (disposal) is narrowest.
-    private string WidthFor(int index)
+    // The top layer is the tip of the triangle, so it gets a bit more height.
+    private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
+    // The labels lean a little left or right, like stickers.
+    private static int TiltFor(int index) => index % 2 == 0 ? -2 : 2;
+
+    // A torn top edge for each paper layer: a zigzag polygon with random dips.
+    // The seed is the index, so every layer always gets the same edge (no flicker on re-render).
+    private static string TornEdgeFor(int index)
     {
-        if (_steps.Count <= 1)
+        if (index == 0)
         {
-            return "100%";
+            return "none"; // the tip has no layer above it
         }
 
-        var width = 100 - index * 45 / (_steps.Count - 1);
-        return $"{width}%";
-    }
+        var random = new Random(index * 7919);
+        var points = new List<string>();
 
-    // Every other step leans a little left or right, like the post-its on the front page.
-    private static int TiltFor(int index) => index % 2 == 0 ? -1 : 1;
+        for (var x = 0; x <= 100; x += 4)
+        {
+            points.Add($"{x}% {random.Next(3, 13)}px");
+        }
+
+        points.Add("100% 100%");
+        points.Add("0% 100%");
+
+        return $"polygon({string.Join(", ", points)})";
+    }
 }

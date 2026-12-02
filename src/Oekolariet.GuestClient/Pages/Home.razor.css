@@ -38,5 +38,5 @@
 /* The white outline around the paper and the drawing */
 .page-bg ::deep .note-paper,
 .page-bg ::deep .note-art {
-  filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(2px 4px 4px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(7px 0 0 #fff) drop-shadow(-7px 0 0 #fff) drop-shadow(0 7px 0 #fff) drop-shadow(0 -7px 0 #fff) drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.35));
 }
