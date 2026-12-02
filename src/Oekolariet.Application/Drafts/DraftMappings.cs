@@ -61,7 +61,7 @@ internal static class DraftMappings
         (page.Id, page.Order, ParseEnum<PageLayout>(page.Layout, "layout"), page.Title, page.Body, page.MediaId);
 
     private static Tile ToDomain(this TileDto tile) =>
-        new(ParseEnum<TileType>(tile.Type, "type"), tile.Title, tile.MediaId);
+        new(tile.Key,tile.ParentKey, tile.Order,tile.Title, tile.Body, tile.MediaId);
 
     // EditorGameDto is polymorphic, so we switch on which family member it actually is.
     private static SortingGame ToDomain(this EditorGameDto game) => game switch
