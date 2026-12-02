@@ -15,15 +15,20 @@
 	}
 	else
 	{
+		<p aria-live="polite">@_selectedKeys.Count af 5 valgt</p>
+
 		<RadzenDataGrid TItem="AvatarCatalogItemDto"
 						Data="@_avatars"
 						EmptyText="Der er ingen avatarer i kataloget.">
 			<Columns>
-				<RadzenDataGridColumn TItem="AvatarCatalogItemDto" Title="Billede" Width="90px">
+				<RadzenDataGridColumn TItem="AvatarCatalogItemDto"
+									  Title="Billede"
+									  Width="90px">
 					<Template Context="avatar">
 						<span>—</span>
 					</Template>
 				</RadzenDataGridColumn>
+
 				<RadzenDataGridColumn TItem="AvatarCatalogItemDto"
 									  Property="@nameof(AvatarCatalogItemDto.Name)"
 									  Title="Navn" />
@@ -32,8 +37,8 @@
 									  Title="Valgt til quizzen">
 					<Template Context="avatar">
 						<RadzenCheckBox TValue="bool"
-										Value="@avatar.IsActive"
-										Disabled="true"
+										Value="@_selectedKeys.Contains(avatar.Key)"
+										Change="@((bool isSelected) => SetSelected(avatar.Key, isSelected))"
 										aria-label="@($"{avatar.Name} valgt til quizzen")" />
 					</Template>
 				</RadzenDataGridColumn>
@@ -44,6 +49,7 @@
 
 @code {
 	private List<AvatarCatalogItemDto>? _avatars;
+	private readonly HashSet<string> _selectedKeys = new();
 	private string? _error;
 
 	protected override async Task OnInitializedAsync()
@@ -51,10 +57,27 @@
 		try
 		{
 			_avatars = await Avatars.GetCatalogAsync();
+
+			foreach (var avatar in _avatars.Where(avatar => avatar.IsActive))
+			{
+				_selectedKeys.Add(avatar.Key);
+			}
 		}
 		catch (HttpRequestException)
 		{
 			_error = "Avatarkataloget kunne ikke hentes. Prøv igen.";
+		}
+	}
+
+	private void SetSelected(string key, bool isSelected)
+	{
+		if (isSelected)
+		{
+			_selectedKeys.Add(key);
+		}
+		else
+		{
+			_selectedKeys.Remove(key);
 		}
 	}
 }
