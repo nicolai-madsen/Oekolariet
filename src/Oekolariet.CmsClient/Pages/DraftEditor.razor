@@ -7,7 +7,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject DraftClient Drafts
-@using Oekolariet.Shared.Games
+@using Oekolariet.CmsClient.Components
 
 <PageTitle>Kladde</PageTitle>
 <h1>Kladde</h1>
@@ -39,27 +39,8 @@ else
 
 	@if (_draft.Game is SortingEditorGameDto sortingGame)
 	{
-		<section>
-			<h2>Genstande i sorteringsquizzen</h2>
-
-			<RadzenDataGrid TItem="EditorItemDto"
-							Data="@sortingGame.Items"
-							EmptyText="Der er ingen genstande i denne kladde endnu.">
-				<Columns>
-					<RadzenDataGridColumn TItem="EditorItemDto"
-										  Property="@nameof(EditorItemDto.Name)"
-										  Title="Genstand" />
-
-					<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
-						<Template Context="item">
-							@(sortingGame.Categories
-								.FirstOrDefault(category => category.Id == item.CorrectCategoryId)
-								?.Name ?? "Ukendt kategori")
-						</Template>
-					</RadzenDataGridColumn>
-				</Columns>
-			</RadzenDataGrid>
-		</section>
+		<SortingItemsEditor Game="@sortingGame"
+							GameChanged="@(game => _draft = _draft with { Game = game })" />
 	}
 }
 
