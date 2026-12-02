@@ -13,7 +13,9 @@ var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
 
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
 builder.Services.AddScoped<DraftClient>();
+builder.Services.AddScoped<AvatarClient>();
 builder.Services.AddScoped<AuthClient>();
 builder.Services.AddRadzenComponents();
+
 
 await builder.Build().RunAsync();
