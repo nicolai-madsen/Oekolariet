@@ -29,11 +29,11 @@ public sealed class TileJsonConverter : JsonConverter<Tile>
     public override Tile Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         var stored = JsonSerializer.Deserialize<Stored>(ref reader, options)!;
-        var title = stored.Title ?? throw new JsonException("Tile is missing 'title'.");
 
-        // New format
+        // New format: title is required
         if (stored.Key is not null)
         {
+            var title = stored.Title ?? throw new JsonException("Tile is missing 'title'.");
             return new Tile(stored.Key, stored.ParentKey, stored.Order, title, stored.Body, stored.MediaId);
 
         }
@@ -45,7 +45,7 @@ public sealed class TileJsonConverter : JsonConverter<Tile>
 
         }
 
-        return new Tile(old.Key, null, old.Order, title, null, stored.MediaId);
+        return new Tile(old.Key, null, old.Order, stored.Title ?? string.Empty, null, stored.MediaId);
     }
 
     public override void Write(Utf8JsonWriter writer, Tile tile, JsonSerializerOptions options) =>
