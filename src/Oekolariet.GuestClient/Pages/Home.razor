@@ -61,8 +61,8 @@ else
     // The first page from the API is the welcome text (title, body and optional picture).
     private PageDto? _welcome => _version?.Pages.OrderBy(p => p.Order).FirstOrDefault();
 
-    // Only design, the post-its are permanent 
-    // Title and picture will come from the API when it exists
+    // Only design: each field has its own post-it, link and tilt, found by Key.
+    // The API decides the order (Order) and the title. The picture will too, when GET /media/{id} exists.
     private static readonly Slot[] Slots =
     [
         new("hierarchy", "", "images/green-postit.png", -1),
@@ -70,18 +70,20 @@ else
         new("journey", "", "images/blue-postit.png", 1),
         new("offer", "", "images/pink-postit.png", -1),
     ];
-    private IEnumerable<Area> Areas => Slots.Select(slot =>
-    {
-        var tile = _version?.Tiles.FirstOrDefault(t =>
-        t.ParentKey is null && string.Equals(t.Key, slot.Key, StringComparison.OrdinalIgnoreCase));
 
-        return new Area(
-            Title: tile?.Title ?? "",
-            slot.Url,
-            slot.Paper,
+
+    private IEnumerable<Area> Areas => Slots
+        .Select(slot => (
+            slot,
+            tile: _version?.Tiles.FirstOrDefault(t =>
+                t.ParentKey is null && string.Equals(t.Key, slot.Key, StringComparison.OrdinalIgnoreCase))))
+        .OrderBy(x => x.tile?.Order ?? int.MaxValue)
+        .Select(x => new Area(
+            Title: x.tile?.Title ?? "",
+            x.slot.Url,
+            x.slot.Paper,
             Art: null,
-            slot.Tilt);
-    });
+            x.slot.Tilt));
 
     // Media from the API once GET /media/{id} exists
     private string OttoImage =>
