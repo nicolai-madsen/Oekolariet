@@ -9,7 +9,7 @@
     <Project Path="src/Oekolariet.Shared/Oekolariet.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="Oekolariet.Infrastructure.Tests/Oekolariet.Infrastructure.Tests.csproj" Id="fec52a11-aa76-4f1e-b40f-aa7f3a79281d" />
+    <Project Path="tests/Oekolariet.Infrastructure.Tests/Oekolariet.Infrastructure.Tests.csproj" Id="fec52a11-aa76-4f1e-b40f-aa7f3a79281d" />
     <Project Path="tests/Oekolariet.Api.Tests/Oekolariet.Api.Tests.csproj" Id="7de74c3b-c7a9-47ef-a670-2f67f5d1d32f" />
     <Project Path="tests/Oekolariet.Application.Tests/Oekolariet.Application.Tests.csproj" />
     <Project Path="tests/Oekolariet.Domain.Tests/Oekolariet.Domain.Tests.csproj" />
