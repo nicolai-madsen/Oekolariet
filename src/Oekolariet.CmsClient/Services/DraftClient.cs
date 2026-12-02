@@ -35,7 +35,7 @@ public sealed class DraftClient(HttpClient http)
     }
 
     // PUT replaces the whole draft content. The API returns the saved draft.
-    public async Task<DraftDto> ReplaceAsync(DraftDto draft, CancellationToken ct)
+    public async Task<DraftDto> ReplaceAsync(DraftDto draft, CancellationToken ct = default)
     {
         using var response = await http.PutAsJsonAsync($"api/v1/exhibitions/{draft.ExhibitionId}/draft", draft, ct);
 
@@ -46,7 +46,7 @@ public sealed class DraftClient(HttpClient http)
     }
 
     // POST /publish turns the draft into a new live version (and the draft is then removed)
-    public async Task<VersionSummaryDto> PublishAsync(Guid exhibitionId, CancellationToken ct)
+    public async Task<VersionSummaryDto> PublishAsync(Guid exhibitionId, CancellationToken ct = default)
     {
         using var response = await http.PostAsync($"api/v1/exhibitions/{exhibitionId}/draft/publish", content: null, ct);
 
