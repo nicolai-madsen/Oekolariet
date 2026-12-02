@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Oekolariet.Api.Auth;
 using Oekolariet.Application.Auth;
 using Microsoft.AspNetCore.Authorization;
+using Oekolariet.Application.Media;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +33,11 @@ builder.Services.AddScoped<StartGameHandler>();
 builder.Services.AddScoped<SubmitAnswerHandler>();
 builder.Services.AddScoped<GetHighscoresHandler>();
 builder.Services.AddScoped<CompleteExpiredGameHandler>();
+
+// Media services
+builder.Services.AddScoped<UploadMediaHandler>();
+builder.Services.AddScoped<GetMediaHandler>();
+
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
@@ -99,6 +105,7 @@ app.MapDraftEndpoints();
 app.MapGuestExhibitionEndpoints();
 app.MapGameEndpoints();
 app.MapAuthEndpoints();
+app.MapMediaEndpoints();
 
 await app.RunAsync();
 

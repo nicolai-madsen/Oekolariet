@@ -21,6 +21,8 @@ internal sealed class ProblemDetailsExceptionHandler(
             DomainException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
 
             ValidationException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
+            FileTooLargeException => (StatusCodes.Status413PayloadTooLarge, "Filen er for stor"),
+            UnsupportedFileTypeException => (StatusCodes.Status415UnsupportedMediaType, "Filtypen understøttes ikke"),
             _ => (0, string.Empty),
         };
 
