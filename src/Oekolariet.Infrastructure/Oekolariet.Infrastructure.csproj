@@ -15,4 +15,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Seeding/sorting-items.json"
+                      LogicalName="sorting-items.json" />
+  </ItemGroup>
+
 </Project>
