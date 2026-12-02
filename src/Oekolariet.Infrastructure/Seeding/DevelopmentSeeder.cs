@@ -59,8 +59,7 @@ internal static class DevelopmentSeeder
                 
             // Otto's welcome on the hierarchy page
             new Tile("hierarchy-intro", ParentKey: "hierarchy", Order: 0, "Velkommen",
-                Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null),
-,
+                Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null)
             ],
 
             new SortingGame(

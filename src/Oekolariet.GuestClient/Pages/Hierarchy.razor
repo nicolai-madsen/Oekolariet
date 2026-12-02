@@ -52,7 +52,7 @@ else
                             var index = i;
 
                             <button type="button"
-                                    class="layer-button @(index == _steps.Count - 1 ? "is-tip" : "")"
+                                    class="layer-button @(IsTip(index) ? "is-tip" : "")"
                                     style="--grow: @GrowFor(index); --tilt: @(TiltFor(index))deg;"
                                     aria-pressed="@(IsSelected(step) ? "true" : "false")"
                                     @onclick="() => SelectStep(step)">
@@ -66,9 +66,7 @@ else
             <!-- Right: Otto and his speech bubble -->
             <RadzenColumn Size="12" SizeMD="5">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
-                    <RadzenCard class="otto-bubble hierarchy-bubble"
-                                Style="@($"--step-color: {(_selectedStep is null ? DefaultColor : ColorFor(_selectedStep))};")">
-
+                    <RadzenCard class="otto-bubble hierarchy-bubble" Style="@BubbleStyle">
                         @if (_selectedStep is null)
                         {
                             <p class="bubble-text">@(_intro?.Body ?? "Tryk på et trin!")</p>
@@ -78,16 +76,10 @@ else
                             <h2 class="bubble-title">@_selectedStep.Title</h2>
                             <p class="bubble-text">@_selectedStep.Body</p>
 
-                            @if (SelectedExample is not null)
-                            {
-                                <p class="bubble-example">
-                                    <strong>Eksempel:</strong> @SelectedExample.Body
-                                </p>
-                            }
-
-                            @* The quiz (QuizQuestion) goes here later *@
+                            @* Next PR: the quiz question (QuizQuestion) for this step goes here *@
                         }
                     </RadzenCard>
+
                     <RadzenImage Path="images/otto-walk.png"
                                  AlternateText="Otto Odder"
                                  class="otto-img hierarchy-otto" />
@@ -98,10 +90,13 @@ else
 }
 
 @code {
-    // Keys from the seed data. The code finds tiles by Key, never by Order.
+    // Keys from the seed data. The code finds tiles by Key, never by Order or text.
     private const string AreaKey = "hierarchy";
     private const string IntroKey = "hierarchy-intro";
-    private const string ExampleSuffix = "-example";
+
+    // Shown to guests when something goes wrong (FURPS: ask them to contact a staff member)
+    private const string GuestErrorMessage =
+        "Ups! Affaldshierarkiet kunne ikke vises. Spørg en medarbejder om hjælp.";
 
     // Design only: each step's colour, found by Key (earthy colours like a paper collage).
     private const string DefaultColor = "#4F7A33";
@@ -122,12 +117,54 @@ else
     private List<TileDto> _steps = [];    // the five steps, sorted by Order
     private TileDto? _selectedStep;       // null = nothing selected yet
 
-    // The example for the selected step (a level-3 tile), or null if there is none.
-    private TileDto? SelectedExample =>
-        _selectedStep is null
-            ? null
-            : _version?.Tiles.FirstOrDefault(t =>
-                t.ParentKey == _selectedStep.Key && t.Key.EndsWith(ExampleSuffix));
+    protected override async Task OnInitializedAsync()
+    {
+        var exhibitionId = Configuration["ExhibitionId"];
+
+        if (string.IsNullOrWhiteSpace(exhibitionId))
+        {
+            _error = GuestErrorMessage;
+            return;
+        }
+
+        try
+        {
+            _version = await Http.GetFromJsonAsync<ActiveVersionDto>(
+                $"api/v1/exhibitions/{exhibitionId}/active-version");
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestErrorMessage;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestErrorMessage;
+            return;
+        }
+
+        _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+        _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+
+        _steps = _version.Tiles
+            .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    private void SelectStep(TileDto step) => _selectedStep = step;
+
+    private bool IsSelected(TileDto step) => _selectedStep?.Key == step.Key;
+
+    private bool IsTip(int index) => index == _steps.Count - 1;
+
+    private static string ColorFor(TileDto step) =>
+        StepColors.GetValueOrDefault(step.Key, DefaultColor);
+
+    // The bubble's top border gets the colour of the selected step
+    private string BubbleStyle =>
+        $"--step-color: {(_selectedStep is null ? DefaultColor : ColorFor(_selectedStep))};";
 
     // Font from the theme, and the background image from the API when the theme has one.
     // Without a background image, the paper texture from app.css (.page-bg) is used.
@@ -146,48 +183,9 @@ else
         }
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        var exhibitionId = Configuration["ExhibitionId"];
+    // The last layer is the tip of the triangle (point down), so it gets a bit more height.
+    private string GrowFor(int index) => IsTip(index) ? "1.35" : "1";
 
-        try
-        {
-            _version = await Http.GetFromJsonAsync<ActiveVersionDto>(
-                $"api/v1/exhibitions/{exhibitionId}/active-version");
-        }
-        catch (HttpRequestException ex)
-        {
-            _error = $"Kunne ikke hente affaldshierarkiet ({ex.StatusCode}).";
-            return;
-        }
-
-        if (_version is null)
-        {
-            return;
-        }
-
-        _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
-        _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
-
-        _steps = _version.Tiles
-            .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
-            .OrderBy(t => t.Order)
-            .ToList();
-    }
-
-    private void SelectStep(TileDto step)
-    {
-        _selectedStep = step;
-        // Later: reset the quiz answer here.
-    }
-
-    private bool IsSelected(TileDto step) => _selectedStep?.Key == step.Key;
-
-    private static string ColorFor(TileDto step) =>
-        StepColors.GetValueOrDefault(step.Key, DefaultColor);
-
-    // The top layer is the tip of the triangle, so it gets a bit more height.
-    private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
     // The labels lean a little left or right, like stickers.
     private static int TiltFor(int index) => index % 2 == 0 ? -2 : 2;
 
@@ -197,7 +195,7 @@ else
     {
         if (index == 0)
         {
-            return "none"; // the tip has no layer above it
+            return "none"; // the top layer has no layer above it
         }
 
         var random = new Random(index * 7919);
