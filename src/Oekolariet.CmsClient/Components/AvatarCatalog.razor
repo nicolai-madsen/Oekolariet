@@ -1,0 +1,55 @@
+@using Oekolariet.CmsClient.Services
+@using Oekolariet.Shared.Games
+@inject AvatarClient Avatars
+
+<section>
+	<h2>Avatarer til quizzen</h2>
+
+	@if (_error is not null)
+	{
+		<p role="alert">@_error</p>
+	}
+	else if (_avatars is null)
+	{
+		<p>Henter avatarer…</p>
+	}
+	else
+	{
+		<RadzenDataGrid TItem="AvatarCatalogItemDto"
+						Data="@_avatars"
+						EmptyText="Der er ingen avatarer i kataloget.">
+			<Columns>
+				<RadzenDataGridColumn TItem="AvatarCatalogItemDto"
+									  Property="@nameof(AvatarCatalogItemDto.Name)"
+									  Title="Navn" />
+
+				<RadzenDataGridColumn TItem="AvatarCatalogItemDto"
+									  Title="Valgt til quizzen">
+					<Template Context="avatar">
+						<RadzenCheckBox TValue="bool"
+										Value="@avatar.IsActive"
+										Disabled="true"
+										aria-label="@($"{avatar.Name} valgt til quizzen")" />
+					</Template>
+				</RadzenDataGridColumn>
+			</Columns>
+		</RadzenDataGrid>
+	}
+</section>
+
+@code {
+	private List<AvatarCatalogItemDto>? _avatars;
+	private string? _error;
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			_avatars = await Avatars.GetCatalogAsync();
+		}
+		catch (HttpRequestException)
+		{
+			_error = "Avatarkataloget kunne ikke hentes. Prøv igen.";
+		}
+	}
+}
