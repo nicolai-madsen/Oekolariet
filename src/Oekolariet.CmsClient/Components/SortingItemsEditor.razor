@@ -17,6 +17,13 @@
 					<RadzenTextBox Value="@item.Name"
 								   Change="@(name => UpdateItemAsync(item with { Name = name }))"
 								   aria-label="Genstandens navn" />
+
+					@if (string.IsNullOrWhiteSpace(item.Name))
+					{
+						<div class="rz-text-danger" role="alert">
+							Giv genstanden et navn.
+						</div>
+					}
 				</Template>
 			</RadzenDataGridColumn>
 
