@@ -1,15 +1,9 @@
 namespace Oekolariet.Domain.Content;
 
 public sealed record Tile(
-    TileType Type,
-    string? Title,
-    Guid? MediaId);
-
-//Use the TileType for navigation purposes, so the right info is at the right place
-public enum TileType
-{
-    Hierarchy,
-    Quiz,
-    Journey,
-    Offer
-}
+   string Key, // unique, stable: "hierarchy", "hierarchy-reduce" ...
+   string? ParentKey, // null = front-page tile, otherwise the key of the owner
+   int Order,
+   string Title,
+   string? Body,
+   Guid? MediaId);
