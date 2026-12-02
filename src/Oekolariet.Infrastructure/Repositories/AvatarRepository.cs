@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Oekolariet.Application.Avatars;
+using Oekolariet.Domain.Aggregates.Avatars;
 using Oekolariet.Shared.Games;
 
 namespace Oekolariet.Infrastructure.Repositories;
@@ -25,6 +26,12 @@ internal sealed class AvatarRepository(OekolarietDbContext db) : IAvatarReposito
                 avatar.Name,
                 avatar.ImageUrl,
                 avatar.IsActive))
+            .ToListAsync(ct);
+    }
+    public Task<List<Avatar>> GetAllForUpdateAsync(CancellationToken ct) // Returns all avatars, including inactive ones, for the avatar update page.
+    {
+        return db.Avatars
+            .AsTracking()
             .ToListAsync(ct);
     }
 }

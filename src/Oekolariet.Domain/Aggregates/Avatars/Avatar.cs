@@ -26,4 +26,8 @@ public sealed class Avatar
             IsActive = true
         };
     }
+    public void SetActive(bool isActive)
+    {
+        IsActive = isActive;
+    }
 }
