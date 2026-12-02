@@ -56,6 +56,11 @@ internal static class DevelopmentSeeder
                 Body: "Affaldet bliver brændt, og varmen bliver til fjernvarme og strøm.", MediaId: null),
             new Tile("hierarchy-dispose", ParentKey: "hierarchy", Order: 5, "Bortskaffelse",
                 Body: "Affaldet bliver lagt på deponi. Det er den dårligste løsning.", MediaId: null),
+                
+            // Otto's welcome on the hierarchy page
+            new Tile("hierarchy-intro", ParentKey: "hierarchy", Order: 0, "Velkommen",
+                Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null),
+,
             ],
 
             new SortingGame(

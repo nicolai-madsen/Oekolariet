@@ -48,13 +48,9 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-/* One paper layer: the step colour multiplied with the crumpled texture.
-   The torn top edge comes from clip-path (inline), so the white frame shows between the layers. */
+/* One paper layer in the step colour.*/
 .pyramid-layer {
   flex: var(--grow, 1) 1 0;
-  background-image: url("/images/crumple.png");
-  background-size: cover;
-  background-blend-mode: multiply;
   transition: filter 0.15s;
 }
 
