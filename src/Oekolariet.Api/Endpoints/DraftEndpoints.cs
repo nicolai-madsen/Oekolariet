@@ -27,8 +27,7 @@ internal static class DraftEndpoints
         // Deliberate action endpoint, becuase publishing a draft is a state transition, not a resource creation or update.
         group.MapPost("/publish", PublishDraftAsync)
             .WithName("PublishDraft")
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return builder;
     }

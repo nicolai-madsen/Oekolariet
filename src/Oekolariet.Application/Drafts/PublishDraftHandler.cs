@@ -22,7 +22,7 @@ public sealed class PublishDraftHandler(
         }
 
         var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct)
-                ?? throw new NotFoundException("Kladde", exhibitionId);
+            ?? throw new NotFoundException("Kladde", exhibitionId);
 
         var version = exhibition.Publish(draft.Content, userEmail, clock.GetUtcNow().UtcDateTime);
 
@@ -33,7 +33,5 @@ public sealed class PublishDraftHandler(
 
         return new VersionSummaryDto(
             version.Id, version.VersionNumber, version.PublishedAt, version.PublishedBy, IsActive: true);
-
-
     }
 }
