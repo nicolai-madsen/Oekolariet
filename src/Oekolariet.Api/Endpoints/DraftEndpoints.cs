@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Oekolariet.Shared.Exhibitions;
 using Oekolariet.Application.Drafts;
 using Oekolariet.Shared.Drafts;
 using System.Security.Claims;
@@ -22,6 +23,12 @@ internal static class DraftEndpoints
             .WithName("ReplaceDraft")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Deliberate action endpoint, becuase publishing a draft is a state transition, not a resource creation or update.
+        group.MapPost("/publish", PublishDraftAsync)
+            .WithName("PublishDraft")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         return builder;
     }
@@ -65,5 +72,20 @@ internal static class DraftEndpoints
         var dto = await handler.HandleAsync(exhibitionId, request, userEmail, ct);
 
         return TypedResults.Ok(dto);
+    }
+
+    private static async Task<Created<VersionSummaryDto>> PublishDraftAsync(
+        Guid exhibitionId,
+        PublishDraftHandler handler,
+        ClaimsPrincipal user,
+        CancellationToken ct)
+    {
+        var userEmail = user.FindFirstValue(ClaimTypes.Email)
+            ?? throw new InvalidOperationException("The token has no email attached");
+
+        var dto = await handler.HandleAsync(exhibitionId, userEmail, ct);
+
+        // 201 + Location header to the new version, as per the api spec.
+        return TypedResults.Created($"/api/v1/exhibitions/{exhibitionId}/versions/{dto.VersionId}", dto);
     }
 }
