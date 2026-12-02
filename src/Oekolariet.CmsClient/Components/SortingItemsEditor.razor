@@ -1,0 +1,80 @@
+@using Oekolariet.Shared.Drafts
+@using Oekolariet.Shared.Games
+
+<section>
+	<h2>Genstande i sorteringsquizzen</h2>
+	<RadzenButton Text="Tilføj genstand"
+				  Icon="add"
+				  Disabled="@(Game.Categories.Count == 0)"
+				  Click="@AddItemAsync" />
+
+	<RadzenDataGrid TItem="EditorItemDto"
+					Data="@Game.Items"
+					EmptyText="Der er ingen genstande i denne kladde endnu.">
+		<Columns>
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Genstand">
+				<Template Context="item">
+					<RadzenTextBox Value="@item.Name"
+								   Change="@(name => UpdateItemAsync(item with { Name = name }))"
+								   aria-label="Genstandens navn" />
+				</Template>
+			</RadzenDataGridColumn>
+
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
+				<Template Context="item">
+					<RadzenDropDown TValue="Guid"
+									Data="@Game.Categories"
+									TextProperty="@nameof(CategoryDto.Name)"
+									ValueProperty="@nameof(CategoryDto.Id)"
+									Value="@item.CorrectCategoryId"
+									ValueChanged="@(id => UpdateItemAsync(item with { CorrectCategoryId = id }))"
+									aria-label="Korrekt kategori" />
+				</Template>
+			</RadzenDataGridColumn>
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Handling">
+				<Template Context="item">
+					<RadzenButton Text="Fjern fra kladde"
+								  Icon="delete"
+								  ButtonStyle="ButtonStyle.Danger"
+								  Click="@(() => RemoveItemAsync(item.Id))" />
+				</Template>
+			</RadzenDataGridColumn>
+		</Columns>
+	</RadzenDataGrid>
+</section>
+
+@code {
+	[Parameter, EditorRequired]
+	public SortingEditorGameDto Game { get; set; } = default!;
+
+	[Parameter]
+	public EventCallback<SortingEditorGameDto> GameChanged { get; set; }
+
+	private Task UpdateItemAsync(EditorItemDto updatedItem)
+	{
+		var items = Game.Items
+			.Select(item => item.Id == updatedItem.Id ? updatedItem : item)
+			.ToList();
+
+		return GameChanged.InvokeAsync(Game with { Items = items });
+	}
+
+	private Task AddItemAsync()
+	{
+		var newItem = new EditorItemDto(
+			Id: Guid.NewGuid(),
+			Name: "Ny genstand",
+			MediaId: null,
+			CorrectCategoryId: Game.Categories[0].Id,
+			Explanation: null);
+
+		var items = Game.Items.Append(newItem).ToList();
+		return GameChanged.InvokeAsync(Game with { Items = items });
+	}
+
+	private Task RemoveItemAsync(Guid itemId)
+	{
+		var items = Game.Items.Where(item => item.Id != itemId).ToList();
+		return GameChanged.InvokeAsync(Game with { Items = items });
+	}
+}

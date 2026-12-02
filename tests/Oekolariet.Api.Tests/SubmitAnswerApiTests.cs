@@ -13,17 +13,23 @@ public sealed class SubmitAnswerApiTests(ApiTestFixture fixture)
     [Fact]
     public async Task SubmitAnswer_WhenSameItemIsSubmittedTwice_ReturnsOkThenConflict()
     {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var plastic = new Category(Guid.NewGuid(), "Plast", null);
+        var bottle = new SortingItem(Guid.NewGuid(), "Testflaske", null, plastic.Id, null);
+        var lid = new SortingItem(Guid.NewGuid(), "Testlåg", null, plastic.Id, null);
+
+        // Keep the round open after the first answer so the retry tests the duplicate-item rule.
+        var quiz = new SortingGame("Testquiz", "Vælg en spand", 300, [plastic], [bottle, lid]);
+        await fixture.PublishVersionAsync(exhibitionId, ExhibitionContent.Empty with { Game = quiz });
+
         using var startResponse = await fixture.Client.PostAsJsonAsync(
-            "/api/v1/games", new StartGameRequest(SeedIds.Exhibition, "odder"));
+            "/api/v1/games", new StartGameRequest(exhibitionId, "odder"));
 
         Assert.Equal(HttpStatusCode.Created, startResponse.StatusCode);
 
         var game = Assert.IsType<SortingGameDto>(
             await startResponse.Content.ReadFromJsonAsync<GameDto>());
 
-        // The seed assigns new IDs, so use the IDs returned for this round.
-        var bottle = game.Items.Single(item => item.Name == "Flaske");
-        var plastic = game.Categories.Single(category => category.Name == "Plast");
         var answer = new AnswerRequest(bottle.Id, plastic.Id);
         var path = $"/api/v1/games/{game.GameId}/answers";
 
