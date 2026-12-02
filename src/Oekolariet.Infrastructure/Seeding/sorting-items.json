@@ -1,0 +1,177 @@
+[
+  {
+    "name": "Æggebakke",
+    "imagePath": "Images/SortingItems/Aeggebakke.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Kageæske",
+    "imagePath": "Images/SortingItems/Kageaeske.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Kageunderlag af pap",
+    "imagePath": "Images/SortingItems/Kagepap.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Morgenmadsæske",
+    "imagePath": "Images/SortingItems/Morgenmadsaeske.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Flaskeholder af pap",
+    "imagePath": "Images/SortingItems/PapFlaskeholder.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Hjørnebeskytter af pap",
+    "imagePath": "Images/SortingItems/PapHjoernebeskytter.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Kopholder af pap",
+    "imagePath": "Images/SortingItems/PapKopholder.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Skotøjsæske",
+    "imagePath": "Images/SortingItems/Skotoejsaeske.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Bølgepap",
+    "imagePath": "Images/SortingItems/StykkePap.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Tandpastaæske",
+    "imagePath": "Images/SortingItems/TandpastaPapaeske.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Paprør fra en toiletrulle",
+    "imagePath": "Images/SortingItems/ToiletpapirRulle.png",
+    "category": "Pap"
+  },
+  {
+    "name": "Gul plastspand",
+    "imagePath": "Images/SortingItems/GulPlastikspand.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Tom madolieflaske",
+    "imagePath": "Images/SortingItems/MadolieFlaskePlast.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Plastbakke",
+    "imagePath": "Images/SortingItems/Plastbakke.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Plastlåg",
+    "imagePath": "Images/SortingItems/Plastiklaag.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Plastpose",
+    "imagePath": "Images/SortingItems/Plastikpose.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Sandrive",
+    "imagePath": "Images/SortingItems/PlastikRive.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Sandskovl",
+    "imagePath": "Images/SortingItems/Plastikskovl.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Vandkande",
+    "imagePath": "Images/SortingItems/PlastikVandkande.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Isbøtte",
+    "imagePath": "Images/SortingItems/PlastIsboette.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Shampooflaske",
+    "imagePath": "Images/SortingItems/Shampooflaske.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Urtepotte af plast",
+    "imagePath": "Images/SortingItems/UrtepottePlast.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Yoghurtbæger",
+    "imagePath": "Images/SortingItems/Yogurthbeholder.png",
+    "category": "Plast"
+  },
+  {
+    "name": "Fyrfadslysholder",
+    "imagePath": "Images/SortingItems/Bageform.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Foliebakke",
+    "imagePath": "Images/SortingItems/Foliebakke.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Konservesdåse",
+    "imagePath": "Images/SortingItems/Konservesdaase.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Gaffel",
+    "imagePath": "Images/SortingItems/Metalgaffel.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Kasserolle",
+    "imagePath": "Images/SortingItems/Metalgryde.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Kapsel",
+    "imagePath": "Images/SortingItems/Metalkapsel.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Metallåg",
+    "imagePath": "Images/SortingItems/Metallaag.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Ske",
+    "imagePath": "Images/SortingItems/Metalske.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Søm",
+    "imagePath": "Images/SortingItems/MetalSoem.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Møtrik",
+    "imagePath": "Images/SortingItems/Moetrik.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Skrue",
+    "imagePath": "Images/SortingItems/Skrue.png",
+    "category": "Metal"
+  },
+  {
+    "name": "Sølvpapir",
+    "imagePath": "Images/SortingItems/Soelvpapir.png",
+    "category": "Metal"
+  }
+]

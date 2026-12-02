@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Oekolariet.Shared.Drafts;
 using Oekolariet.Shared.Exhibitions;
+using Oekolariet.Shared.Games;
 
 namespace Oekolariet.Api.Tests;
 
@@ -75,12 +76,20 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
         Assert.NotNull(draft);
 
+        var category = new CategoryDto(Guid.NewGuid(), "Pap", MediaId: null);
+        var item = new EditorItemDto(
+            Id: Guid.NewGuid(),
+            Name: "Æggebakke",
+            MediaId: null,
+            CorrectCategoryId: category.Id,
+            Explanation: null);
+
         // "with" copies the record and replaces the listed properties (PUT)
         var request = draft with
         {
             UpdatedBy = "hacker@evildude.com", // this should be ignored by the server
             Pages = [new PageDto(Guid.NewGuid(), 1, "TextOnly", "Welcome, son", "Ændret via PUT", null)],
-            Game = new SortingEditorGameDto("GameTitle", "GameIntro", 60, [], [])
+            Game = new SortingEditorGameDto("GameTitle", "GameIntro", 60, [category], [item])
         };
 
         using var putResponse = await fixture.EditorClient.PutAsJsonAsync(path, request);
@@ -97,6 +106,14 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Equal("GameTitle", game.Title);
         Assert.Equal("GameIntro", game.Intro);
         Assert.Equal(60, game.DurationSeconds);
+        var savedCategory = Assert.Single(game.Categories);
+        Assert.Equal(category.Id, savedCategory.Id);
+        Assert.Equal("Pap", savedCategory.Name);
+
+        var savedItem = Assert.Single(game.Items);
+        Assert.Equal(item.Id, savedItem.Id);
+        Assert.Equal("Æggebakke", savedItem.Name);
+        Assert.Equal(savedCategory.Id, savedItem.CorrectCategoryId);
     }
 
     [Fact]
