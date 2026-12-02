@@ -7,4 +7,6 @@ public interface IAvatarRepository
     Task<List<AvatarDto>> GetByKeysAsync(
         IReadOnlyCollection<string> keys,
         CancellationToken ct);
+
+    Task<List<AvatarCatalogItemDto>> GetCatalogAsync(CancellationToken ct);
 }

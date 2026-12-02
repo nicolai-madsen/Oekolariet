@@ -16,4 +16,15 @@ internal sealed class AvatarRepository(OekolarietDbContext db) : IAvatarReposito
             .Select(avatar => new AvatarDto(avatar.Key, avatar.Name, avatar.ImageUrl))
             .ToListAsync(ct);
     }
+    public Task<List<AvatarCatalogItemDto>> GetCatalogAsync(CancellationToken ct) // Only active avatars are shown in the catalog.
+    {
+        return db.Avatars
+            .OrderBy(avatar => avatar.Name)
+            .Select(avatar => new AvatarCatalogItemDto(
+                avatar.Key,
+                avatar.Name,
+                avatar.ImageUrl,
+                avatar.IsActive))
+            .ToListAsync(ct);
+    }
 }
