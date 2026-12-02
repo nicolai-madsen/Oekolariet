@@ -1,0 +1,86 @@
+/* Background, font and layout come from .home-bg and .home-layout in app.css */
+.hierarchy-page {
+  position: relative;
+}
+
+  /* Back button: a white note like the bubble on the front page */
+  .hierarchy-page ::deep .hierarchy-back {
+    position: absolute;
+    top: 2rem;
+    left: 2rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    background: white;
+    color: #1b1b1b;
+    font-size: 1.3rem;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 3px 6px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  /* The steps: coloured paper with a white edge and a slight tilt */
+  .hierarchy-page ::deep .hierarchy-step {
+    min-height: 5.5rem;
+    height: auto;
+    gap: 1rem;
+    border: 4px solid white;
+    border-radius: 0.5rem;
+    font-family: inherit;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-transform: none;
+    transform: rotate(var(--tilt, 0deg));
+    box-shadow: 3px 6px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.1s;
+  }
+
+    .hierarchy-page ::deep .hierarchy-step:active {
+      transform: rotate(var(--tilt, 0deg)) translateY(3px);
+      box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    /* The selected step gets a yellow frame, like the banner */
+    .hierarchy-page ::deep .hierarchy-step.selected {
+      outline: 6px solid #ffe53b;
+      outline-offset: 3px;
+    }
+
+  /* The bubble: .otto-bubble from app.css, made a bit bigger here */
+  .hierarchy-page ::deep .hierarchy-bubble {
+    width: 100%;
+    max-height: none;
+    border-top: 0.6rem solid var(--step-color);
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+
+/* Our own HTML inside Radzen components: still scoped, no ::deep needed */
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: white;
+  color: var(--step-color);
+  font-size: 1.3rem;
+}
+
+.bubble-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.8rem;
+  color: var(--step-color);
+}
+
+.bubble-text {
+  margin: 0;
+}
+
+.bubble-example {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  background: #f1f7f1;
+  border-radius: 0.5rem;
+  font-size: 1.1rem;
+}

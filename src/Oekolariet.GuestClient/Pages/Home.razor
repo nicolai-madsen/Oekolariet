@@ -16,14 +16,14 @@ else if (_version is null)
 }
 else
 {
-    <main class="home-bg" style="@($"--font-family: {_version.Theme.FontFamily}; {BackgroundStyle}")">
+    <main class="page-bg" style="@($"--font-family: {_version.Theme.FontFamily}; {BackgroundStyle}")">
         <RadzenStack AlignItems="AlignItems.Center">
-            <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="home-banner">
+            <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
                 @(_welcome?.Title ?? "Økolariet")
             </RadzenText>
         </RadzenStack>
 
-        <RadzenRow Gap="2rem" class="home-layout">
+        <RadzenRow Gap="2rem" class="page-layout">
             <RadzenColumn Size="12" SizeMD="4">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
                     <RadzenCard class="otto-bubble">
@@ -65,7 +65,7 @@ else
     // The API decides the order (Order) and the title. The picture will too, when GET /media/{id} exists.
     private static readonly Slot[] Slots =
     [
-        new("hierarchy", "", "images/green-postit.png", -1),
+        new("hierarchy", "/affaldshierarki", "images/green-postit.png", -1),
         new("quiz", "/sorteringsquiz", "images/yellow-postit.png", 1),
         new("journey", "", "images/blue-postit.png", 1),
         new("offer", "", "images/pink-postit.png", -1),

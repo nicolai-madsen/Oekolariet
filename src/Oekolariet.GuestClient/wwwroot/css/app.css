@@ -100,17 +100,27 @@ code {
 .error {
   color: #b00020;
 }
+/* ─── Shared page styles (used by every module page) ─── */
 
-.home-bg {
+/* Background and font. The image can be overridden by the theme from the API (inline style) */
+.page-bg {
   min-height: 100vh;
   padding: 2rem;
-  background-color: #b9b9b1;
-  background-size: cover;
-  background-position: center;
+  background-color: #f3efe4;
+  background-image: url("/images/paper-bg.jpg");
+  background-repeat: repeat;
+  background-size: 1024px;
   font-family: var(--font-family, "Segoe UI"), Arial, sans-serif;
 }
 
-.home-banner {
+  .page-bg .rz-text-h3,
+  .page-bg .rz-text-h4,
+  .page-bg .rz-text-body1 {
+    font-family: inherit;
+  }
+
+/* The yellow sign at the top of a page */
+.page-banner {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto 2rem;
@@ -120,10 +130,12 @@ code {
   transform: rotate(-1deg);
 }
 
-.home-layout {
+.page-layout {
   max-width: 80rem;
   margin: 0 auto;
 }
+
+/* ─── Otto, shared by all pages ─── */
 
 .otto-bubble {
   position: relative;
@@ -149,62 +161,10 @@ code {
     z-index: -1;
   }
 
+/* The white outline around Otto */
 .otto-img {
   width: 100%;
   max-width: 17rem;
   margin-top: 3rem;
-}
-
-.rz-link.note {
-  position: relative;
-  display: block;
-  text-decoration: none;
-  color: #1b1b1b;
-  transform: rotate(var(--tilt, 0deg));
-  filter: drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.35));
-}
-
-.note-paper {
-  display: block;
-  width: 100%;
-}
-
-.note-title {
-  position: absolute;
-  top: 22%;
-  left: 12%;
-  right: 12%;
-  margin: 0;
-  text-align: center;
-  font-size: 1.8rem;
-  line-height: 1.1;
-}
-
-.note-art {
-  position: absolute;
-  left: 20%;
-  bottom: 14%;
-  width: 60%;
-  height: 40%;
-  object-fit: contain;
-}
-
-.home-bg .rz-text-h3,
-.home-bg .rz-text-h4,
-.home-bg .rz-text-body1 {
-  font-family: inherit;
-}
-
-.otto-img,
-.note-art,
-.note-paper{
   filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(2px 4px 4px rgba(0, 0, 0, 0.35));
-}
-
-/*Placeholder background, delete later*/
-.home-bg {
-  background-image: url("/images/placeholderDELETE.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
 }

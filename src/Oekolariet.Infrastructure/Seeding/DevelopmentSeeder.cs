@@ -45,7 +45,19 @@ internal static class DevelopmentSeeder
             new Tile("quiz", ParentKey: null, Order: 2, "Sorteringsquizzen", Body: null, MediaId: null),
             new Tile("journey", ParentKey: null, Order: 3, "Materialernes rejse", Body: null, MediaId: null),
             new Tile("offer", ParentKey: null, Order: 4, "RessourceCenter Vejles tilbud", Body: null, MediaId: null),
+
+            new Tile("hierarchy-prevent", ParentKey: "hierarchy", Order: 1, "Forebyggelse",
+                Body: "Det bedste affald er det, der aldrig bliver lavet.", MediaId: null),
+            new Tile("hierarchy-reuse", ParentKey: "hierarchy", Order: 2, "Forberedelse til genbrug",
+                Body: "Tingen bliver brugt igen, måske efter en lille reparation.", MediaId: null),
+            new Tile("hierarchy-recycle", ParentKey: "hierarchy", Order: 3, "Genanvendelse",
+                Body: "Materialet bliver lavet om til et nyt råmateriale.", MediaId: null),
+            new Tile("hierarchy-recover", ParentKey: "hierarchy", Order: 4, "Anden nyttiggørelse",
+                Body: "Affaldet bliver brændt, og varmen bliver til fjernvarme og strøm.", MediaId: null),
+            new Tile("hierarchy-dispose", ParentKey: "hierarchy", Order: 5, "Bortskaffelse",
+                Body: "Affaldet bliver lagt på deponi. Det er den dårligste løsning.", MediaId: null),
             ],
+
             new SortingGame(
                 Title: "Sorter affaldet",
                 Intro: "Træk tingene over i den rigtige spand",
