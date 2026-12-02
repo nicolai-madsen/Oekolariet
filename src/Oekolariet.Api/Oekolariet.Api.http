@@ -126,3 +126,20 @@ Content-Type: application/json
   "tiles": [],
   "game": { "type": "Sorting", "title": "", "intro": "", "durationSeconds": 30, "categories": [], "items": [] }
 }
+
+### 1. Hent avatarer uden login
+GET http://localhost:8080/api/v1/avatars
+
+### 2. Log ind med samme e-mail og adgangskode som i CMS
+# @name editorLogin
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "DIN-CMS-EMAIL",
+  "password": "DIN-CMS-ADGANGSKODE"
+}
+
+### 3. Hent avatarer med token fra login
+GET http://localhost:8080/api/v1/avatars
+Authorization: Bearer {{editorLogin.response.body.$.accessToken}}
