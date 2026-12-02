@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Oekolariet.Shared.Drafts;
+using Oekolariet.Shared.Exhibitions;
 
 namespace Oekolariet.CmsClient.Services;
 
@@ -31,5 +32,26 @@ public sealed class DraftClient(HttpClient http)
         response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadFromJsonAsync<DraftDto>(ct) ?? throw new InvalidOperationException("The API returrned 201 without a draft.");
+    }
+
+    // PUT replaces the whole draft content. The API returns the saved draft.
+    public async Task<DraftDto> ReplaceAsync(DraftDto draft, CancellationToken ct = default)
+    {
+        using var response = await http.PutAsJsonAsync($"api/v1/exhibitions/{draft.ExhibitionId}/draft", draft, ct);
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<DraftDto>(ct)
+            ?? throw new InvalidOperationException("The API returned 200 without a draft.");
+    }
+
+    // POST /publish turns the draft into a new live version (and the draft is then removed)
+    public async Task<VersionSummaryDto> PublishAsync(Guid exhibitionId, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsync($"api/v1/exhibitions/{exhibitionId}/draft/publish", content: null, ct);
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<VersionSummaryDto>(ct) ?? throw new InvalidOperationException("The API returned 201 without a version.");
     }
 }
