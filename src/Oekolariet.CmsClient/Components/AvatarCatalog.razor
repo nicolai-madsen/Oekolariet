@@ -19,6 +19,11 @@
 						Data="@_avatars"
 						EmptyText="Der er ingen avatarer i kataloget.">
 			<Columns>
+				<RadzenDataGridColumn TItem="AvatarCatalogItemDto" Title="Billede" Width="90px">
+					<Template Context="avatar">
+						<span>—</span>
+					</Template>
+				</RadzenDataGridColumn>
 				<RadzenDataGridColumn TItem="AvatarCatalogItemDto"
 									  Property="@nameof(AvatarCatalogItemDto.Name)"
 									  Title="Navn" />
