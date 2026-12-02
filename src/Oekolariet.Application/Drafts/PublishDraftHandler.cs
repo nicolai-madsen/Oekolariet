@@ -24,6 +24,12 @@ public sealed class PublishDraftHandler(
         var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct)
             ?? throw new NotFoundException("Kladde", exhibitionId);
 
+        var errors = draft.Content.Game.ValidateForPublish();
+        if (errors.Count > 0)
+        {
+            throw new UnprocessableException(errors);
+        }
+
         var version = exhibition.Publish(draft.Content, userEmail, clock.GetUtcNow().UtcDateTime);
 
         versions.Add(version);

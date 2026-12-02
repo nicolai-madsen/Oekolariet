@@ -135,5 +135,76 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    // Helper method: Create a draft with a playable game (1 category + 1 item pointing to it) and return the draft path
+    private async Task<string> CreatePlayableDraftAsync(Guid exhibitionId)
+    {
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        Assert.NotNull(draft);
+
+        var category = new CategoryDto(Guid.NewGuid(), "Pap", MediaId: null);
+        var item = new EditorItemDto(Guid.NewGuid(), "Mælkekarton", MediaId: null, category.Id, Explanation: null);
+
+        using var putResponse = await fixture.EditorClient.PutAsJsonAsync(
+            path, draft with { Game = new SortingEditorGameDto("Sortér", "", 60, [category], [item]) });
+        Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+
+        return path;
+    }
+
+    [Fact]
+    public async Task PublishDraft_WithValidDraft_ReturnedCreated_AndRemovesDraft()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var draftPath = await CreatePlayableDraftAsync(exhibitionId);
+
+        using var response = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var version = await response.Content.ReadFromJsonAsync<VersionSummaryDto>();
+
+        Assert.NotNull(version);
+        Assert.Equal(1, version.VersionNumber); // First publish of a new exhibition
+        Assert.Equal("admin@oekolariet.test", version.PublishedBy); // From token
+
+        // The draft is gone and thhe new version is the active one
+        using var draftResponse = await fixture.EditorClient.GetAsync(draftPath);
+        Assert.Equal(HttpStatusCode.NotFound, draftResponse.StatusCode);
+
+        var active = await fixture.Client.GetFromJsonAsync<ActiveVersionDto>($"/api/v1/exhibitions/{exhibitionId}/active-version");
+        Assert.Equal(version.VersionId, active!.VersionId);
+    }
+
+    [Fact]
+    public async Task PubblishDraft_WithoutDraft_ReturnsNotFound()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+
+        using var response = await fixture.EditorClient.PostAsync($"/api/v1/exhibitions/{exhibitionId}/draft/publish", content: null);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PublishDraft_withGameWithoutItems_ReturnsUnprocessable_AndKeepsDraft()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var draftPath = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        // A new exhibition's draft starts with an empty game, so it can't be published
+        using var createResponse = await fixture.EditorClient.PostAsync(draftPath, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        using var response = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+
+        Assert.Equal((HttpStatusCode)422, response.StatusCode);
+
+        // nothing was saved. The draft is still here
+        using var draftResponse = await fixture.EditorClient.GetAsync(draftPath);
+        Assert.Equal(HttpStatusCode.OK, draftResponse.StatusCode);
+    }
 }
 
