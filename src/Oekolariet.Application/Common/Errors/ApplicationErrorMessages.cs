@@ -13,4 +13,6 @@ internal static class ApplicationErrorMessages
     $"Spillets udstillingsversion {versionId} mangler i databasen.";
     public static string ResourceNotFound(string resourceName, Guid id) =>
     $"{resourceName} med id {id} blev ikke fundet.";
+    public const string FiveDifferentAvatarsRequired = "Vælg præcis fem forskellige avatarer.";
+    public const string SelectedAvatarMissing = "En eller flere af de valgte avatarer findes ikke i kataloget.";
 }
