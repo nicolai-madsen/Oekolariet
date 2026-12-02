@@ -6,5 +6,5 @@ namespace Oekolariet.Application.Exhibitions;
 public interface IExhibitionRepository
 {
     Task<Exhibition?> GetByIdAsync(Guid id, CancellationToken ct);
-    void Add(ExhibitionVersion version);)
+    void Add(ExhibitionVersion version);
 }
