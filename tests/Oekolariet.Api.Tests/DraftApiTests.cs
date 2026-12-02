@@ -156,7 +156,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task PublishDraft_WithValidDraft_ReturnedCreated_AndRemovesDraft()
+    public async Task PublishDraft_WithValidDraft_ReturnsCreated_AndRemovesDraft()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
         var draftPath = await CreatePlayableDraftAsync(exhibitionId);
@@ -170,7 +170,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Equal(1, version.VersionNumber); // First publish of a new exhibition
         Assert.Equal("admin@oekolariet.test", version.PublishedBy); // From token
 
-        // The draft is gone and thhe new version is the active one
+        // The draft is gone and the new version is the active one
         using var draftResponse = await fixture.EditorClient.GetAsync(draftPath);
         Assert.Equal(HttpStatusCode.NotFound, draftResponse.StatusCode);
 
@@ -179,7 +179,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task PubblishDraft_WithoutDraft_ReturnsNotFound()
+    public async Task PublishDraft_WithoutDraft_ReturnsNotFound()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
 
@@ -189,7 +189,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task PublishDraft_withGameWithoutItems_ReturnsUnprocessable_AndKeepsDraft()
+    public async Task PublishDraft_WithGameWithoutItems_ReturnsUnprocessable_AndKeepsDraft()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
         var draftPath = $"/api/v1/exhibitions/{exhibitionId}/draft";
