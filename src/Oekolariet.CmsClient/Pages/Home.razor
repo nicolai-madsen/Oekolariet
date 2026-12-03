@@ -1,7 +1,5 @@
 @page "/"
 @using Oekolariet.CmsClient.Services
-@using Oekolariet.CmsClient.Components
-
 @inject AuthClient Auth
 @inject IConfiguration Configuration
 
@@ -18,14 +16,8 @@ else
 	<a href="@($"exhibitions/{_exhibitionId}/draft")">Gå til kladden</a>
 }
 
-@* TEMP: test of ImagePicker (Azure 50). Do not commit. *@
-<h2>Test: billede</h2>
-<ImagePicker @bind-MediaId="_testMediaId" />
-<p>Valgt MediaId: @_testMediaId</p>
-
 @code {
 	private string? _exhibitionId;
-	private Guid? _testMediaId; // TEMP: test of ImagePicker
 
 	protected override void OnInitialized() // Just reading config, no need for async here
 	{

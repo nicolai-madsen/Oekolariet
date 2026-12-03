@@ -17,16 +17,24 @@ public sealed class MediaClient(HttpClient http)
             string.IsNullOrEmpty(contentType) ? "application/octet-stream" : contentType); // the API checks the bytes anyway
         form.Add(fileContent, "file", fileName);
 
-        using var response = await http.PostAsync("api/v1/media", form, ct);
-
-        if (response.IsSuccessStatusCode)
+        try
         {
-            var media = await response.Content.ReadFromJsonAsync<MediaDto>(ct)
-                ?? throw new InvalidOperationException("The API returned 201 without a media file.");
-            return new MediaUploadResult(media, null);
-        }
+            using var response = await http.PostAsync("api/v1/media", form, ct);
 
-        return new MediaUploadResult(null, GetErrorMessage(response.StatusCode));
+            if (response.IsSuccessStatusCode)
+            {
+                var media = await response.Content.ReadFromJsonAsync<MediaDto>(ct)
+                    ?? throw new InvalidOperationException("The API returned 201 without a media file.");
+                return new MediaUploadResult(media, null);
+            }
+
+            return new MediaUploadResult(null, GetErrorMessage(response.StatusCode));
+        }
+        catch (HttpRequestException)
+        {
+            // The API is not running or the network is down
+            return new MediaUploadResult(null, "Kunne ikke få forbindelse til serveren. Prøv igen.");
+        }
     }
 
     // MediaDto.Url is relative (/api/v1/media/{id}), but the API is on another address than the CMS

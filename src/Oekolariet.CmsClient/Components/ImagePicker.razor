@@ -1,8 +1,9 @@
 @using Oekolariet.CmsClient.Services
 @inject MediaClient Media
 
-@* Shows the current image and lets the editor upload a new one (US14, 6.4).
-   Use it with @bind-MediaId="item.MediaId" *@
+@* Shows the current image and lets the editor upload a new one.
+   Use: MediaId="@item.MediaId" MediaIdChanged="@(id => UpdateItemAsync(item with { MediaId = id }))"
+   or @bind-MediaId="_mediaId" for a normal variable. *@
 <RadzenStack Gap="0.5rem">
 	@if (MediaId is Guid id)
 	{
@@ -13,12 +14,14 @@
 		<RadzenText TextStyle="TextStyle.Body2">Intet billede</RadzenText>
 	}
 
-	@* The browser's own file button is always in the browser's language, so we hide it
-       and show a Radzen-styled label instead. Clicking the label opens the file dialog. *@
-	<label for="@_inputId" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default" style="width: fit-content; cursor: pointer;">
-		Vælg nyt billede
-	</label>
-	<InputFile id="@_inputId" accept="image/png,image/jpeg,image/webp" OnChange="@UploadAsync" disabled="@_isUploading" style="display: none;" />
+	@* The browser's own file button is always in the browser's language. We hide it visually,
+	   but it can still get keyboard focus (Tab + Enter), and the label shows the focus. *@
+	<div class="image-picker">
+		<InputFile id="@_inputId" class="file-input" accept="image/png,image/jpeg,image/webp" OnChange="@UploadAsync" disabled="@_isUploading" />
+		<label for="@_inputId" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default" style="width: fit-content; cursor: pointer;">
+			Vælg nyt billede
+		</label>
+	</div>
 	<RadzenText TextStyle="TextStyle.Caption">PNG, JPEG eller WebP, maks. 5 MB</RadzenText>
 
 	@if (_isUploading)
