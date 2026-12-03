@@ -12,17 +12,17 @@
 }
 else if (_version is null)
 {
-    <p>Henter affaldshierarkiet …</p>
+    <p>@GuestMessages.Loading</p>
 }
 else
 {
-    @* page-bg, page-banner, page-layout, otto-bubble and otto-img are shared from app.css *@
+    @* page-bg, page-banner, page-layout, otto-bubble, bubble-text and otto-img are shared from app.css *@
     <main class="page-bg hierarchy-page" style="@PageStyle">
-        <RadzenLink Path="/" class="hierarchy-back">← Tilbage</RadzenLink>
+        <RadzenLink Path="/" class="hierarchy-back">@GuestMessages.Back</RadzenLink>
 
         <RadzenStack AlignItems="AlignItems.Center">
             <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
-                @(_area?.Title ?? "Affaldshierarkiet")
+                @_area?.Title
             </RadzenText>
         </RadzenStack>
 
@@ -52,7 +52,7 @@ else
                             var index = i;
 
                             <button type="button"
-                                    class="layer-button @(IsTip(index) ? "is-tip" : "")"
+                                    class="layer-button"
                                     style="--grow: @GrowFor(index); --tilt: @(TiltFor(index))deg;"
                                     aria-pressed="@(IsSelected(step) ? "true" : "false")"
                                     @onclick="() => SelectStep(step)">
@@ -66,22 +66,27 @@ else
             <!-- Right: Otto and his speech bubble -->
             <RadzenColumn Size="12" SizeMD="5">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
-                    <RadzenCard class="otto-bubble hierarchy-bubble" Style="@BubbleStyle">
+                    <RadzenCard class="otto-bubble hierarchy-bubble">
                         @if (_selectedStep is null)
                         {
-                            <p class="bubble-text">@(_intro?.Body ?? "Tryk på et trin!")</p>
+                            <p class="bubble-text">@_intro?.Body</p>
                         }
                         else
                         {
                             <h2 class="bubble-title">@_selectedStep.Title</h2>
                             <p class="bubble-text">@_selectedStep.Body</p>
 
-                            @* Next PR: the quiz question (QuizQuestion) for this step goes here *@
+                            @if (_selectedStep.MediaId is { } stepImageId)
+                            {
+                                <img class="bubble-image" src="@MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
+                            }
+
+                            @* TODO: QUIZ *@
                         }
                     </RadzenCard>
 
-                    <RadzenImage Path="images/otto-walk.png"
-                                 AlternateText="Otto Odder"
+                    <RadzenImage Path="@OttoImage"
+                                 AlternateText="@_guide?.Title"
                                  class="otto-img hierarchy-otto" />
                 </RadzenStack>
             </RadzenColumn>
@@ -90,13 +95,13 @@ else
 }
 
 @code {
-    // Keys from the seed data. The code finds tiles by Key, never by Order or text.
+    // Keys from the seed data. The code finds tiles by Key
     private const string AreaKey = "hierarchy";
     private const string IntroKey = "hierarchy-intro";
+    private const string GuideKey = "guide";
 
-    // Shown to guests when something goes wrong (FURPS: ask them to contact a staff member)
-    private const string GuestErrorMessage =
-        "Ups! Affaldshierarkiet kunne ikke vises. Spørg en medarbejder om hjælp.";
+    // Pictures uploaded in the CMS win over it (see OttoImage).
+    private const string DefaultOttoImage = "images/otto-walk.png";
 
     // Design only: each step's colour, found by Key (earthy colours like a paper collage).
     private const string DefaultColor = "#4F7A33";
@@ -114,6 +119,7 @@ else
 
     private TileDto? _area;               // the front-page tile "hierarchy"
     private TileDto? _intro;              // Otto's welcome
+    private TileDto? _guide;              // the exhibition's guide (Otto): name and default picture
     private List<TileDto> _steps = [];    // the five steps, sorted by Order
     private TileDto? _selectedStep;       // null = nothing selected yet
 
@@ -123,7 +129,7 @@ else
 
         if (string.IsNullOrWhiteSpace(exhibitionId))
         {
-            _error = GuestErrorMessage;
+            _error = GuestMessages.LoadFailed;
             return;
         }
 
@@ -134,18 +140,19 @@ else
         }
         catch (HttpRequestException)
         {
-            _error = GuestErrorMessage;
+            _error = GuestMessages.LoadFailed;
             return;
         }
 
         if (_version is null)
         {
-            _error = GuestErrorMessage;
+            _error = GuestMessages.LoadFailed;
             return;
         }
 
         _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
         _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
 
         _steps = _version.Tiles
             .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
@@ -157,34 +164,46 @@ else
 
     private bool IsSelected(TileDto step) => _selectedStep?.Key == step.Key;
 
-    private bool IsTip(int index) => index == _steps.Count - 1;
-
     private static string ColorFor(TileDto step) =>
         StepColors.GetValueOrDefault(step.Key, DefaultColor);
 
-    // The bubble's top border gets the colour of the selected step
-    private string BubbleStyle =>
-        $"--step-color: {(_selectedStep is null ? DefaultColor : ColorFor(_selectedStep))};";
+    // 1. This page's own picture (the intro tile), e.g. Otto walking
+    // 2. Otherwise the guide's picture for the whole exhibition
+    // 3. Otherwise the default that ships with the app
+    private string OttoImage =>
+        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? MediaUrl(id) : DefaultOttoImage;
 
-    // Font from the theme, and the background image from the API when the theme has one.
-    // Without a background image, the paper texture from app.css (.page-bg) is used.
+
     private string PageStyle
     {
         get
         {
-            var style = $"--font-family: {_version?.Theme.FontFamily};";
-
-            if (_version?.Theme.BackgroundMediaId is { } id)
+            if (_version is null)
             {
-                style += $" background-image: url('{new Uri(Http.BaseAddress!, $"api/v1/media/{id}")}');";
+                return "";
+            }
+
+            var theme = _version.Theme;
+            var style = $"--font-family: {theme.FontFamily}; " +
+                        $"--primary: {theme.PrimaryColor}; " +
+                        $"--secondary: {theme.SecondaryColor};";
+
+            if (theme.BackgroundMediaId is { } id)
+            {
+                style += $" background-image: url('{MediaUrl(id)}');";
             }
 
             return style;
         }
     }
 
-    // The last layer is the tip of the triangle (point down), so it gets a bit more height.
-    private string GrowFor(int index) => IsTip(index) ? "1.35" : "1";
+    // Full URL of an image stored through the API (GET /api/v1/media/{mediaId} in openapi.yaml).
+    // The endpoint is not built yet, thus no MediaId from seed, currently local file
+    private string MediaUrl(Guid id) =>
+        new Uri(Http.BaseAddress!, $"api/v1/media/{id}").ToString();
+
+   //Lowering triangle
+    private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
 
     // The labels lean a little left or right, like stickers.
     private static int TiltFor(int index) => index % 2 == 0 ? -2 : 2;

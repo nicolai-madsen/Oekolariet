@@ -59,9 +59,11 @@ internal static class DevelopmentSeeder
                 
             // Otto's welcome on the hierarchy page
             new Tile("hierarchy-intro", ParentKey: "hierarchy", Order: 0, "Velkommen",
-                Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null)
+                Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null),
+            // The exhibition's guide (mascot). Name and picture are content, so another exhibition can have another guide.
+            new Tile("guide", ParentKey: null, Order: 0, "Otto Odder", Body: null, MediaId: null)
             ],
-
+           
             new SortingGame(
                 Title: "Sorter affaldet",
                 Intro: "Træk tingene over i den rigtige spand",
