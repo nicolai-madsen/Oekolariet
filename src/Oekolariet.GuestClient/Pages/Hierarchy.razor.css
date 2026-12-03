@@ -3,27 +3,13 @@
   position: relative;
 }
 
-  .hierarchy-page ::deep .hierarchy-back {
-    position: absolute;
-    top: 2rem;
-    left: 2rem;
-    padding: 0.75rem 1.5rem;
-    border-radius: 0.5rem;
-    background: white;
-    color: #1b1b1b;
-    font-size: 1.3rem;
-    font-weight: 700;
-    text-decoration: none;
-    box-shadow: 3px 6px 6px rgba(0, 0, 0, 0.35);
-  }
-
 /* ─── The pyramid */
 
 .pyramid-wrap {
   position: relative;
   width: 100%;
   max-width: 46rem;
-  height: 36rem;
+  aspect-ratio: 46 / 36; /* keeps the triangle's shape on every screen width */
   margin: 2rem auto 0;
   filter: drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.35));
 }
@@ -90,7 +76,7 @@
   padding: 0.35rem 1.1rem;
   border-radius: 2px;
   background: white;
-  color: #1b1b1b;
+  color: var(--primary, #1b1b1b); /* text colour from the theme (API) */
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -115,11 +101,10 @@
   max-height: none;
 }
 
-/* Our own HTML inside the RadzenCard: still scoped, no ::deep needed */
 .bubble-title {
   margin: 0 0 0.5rem;
   font-size: 1.8rem;
-  color: var(--step-color);
+  color: var(--primary, #1b1b1b); /* text colour from the theme (API) */
 }
 
 /* An optional picture for the step, uploaded in the CMS (the tile's MediaId) */

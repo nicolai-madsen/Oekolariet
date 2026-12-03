@@ -18,8 +18,7 @@ else
 {
     @* page-bg, page-banner, page-layout, otto-bubble, bubble-text and otto-img are shared from app.css *@
     <main class="page-bg hierarchy-page" style="@PageStyle">
-        <RadzenLink Path="/" class="hierarchy-back">@GuestMessages.Back</RadzenLink>
-
+        <BackLink />
         <RadzenStack AlignItems="AlignItems.Center">
             <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
                 @_area?.Title
@@ -28,11 +27,11 @@ else
 
         <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
 
-            <!-- Left: the pyramid -->
+            @* Left: the pyramid *@
             <RadzenColumn Size="12" SizeMD="7">
                 <div class="pyramid-wrap">
 
-                    <!-- Layer 1: the decorative paper triangle (not clickable) -->
+                    @* Layer 1: the decorative paper triangle (not clickable) *@
                     <div class="pyramid-frame" aria-hidden="true">
                         <div class="pyramid">
                             @for (var i = 0; i < _steps.Count; i++)
@@ -44,7 +43,7 @@ else
                         </div>
                     </div>
 
-                    <!-- Layer 2: the buttons with the white labels, on top of the triangle -->
+                    @* Layer 2: the buttons with the white labels, on top of the triangle *@
                     <div class="pyramid-buttons">
                         @for (var i = 0; i < _steps.Count; i++)
                         {
@@ -63,7 +62,7 @@ else
                 </div>
             </RadzenColumn>
 
-            <!-- Right: Otto and his speech bubble -->
+            @* Right: Otto and his speech bubble *@
             <RadzenColumn Size="12" SizeMD="5">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
                     <RadzenCard class="otto-bubble hierarchy-bubble">
@@ -100,7 +99,7 @@ else
     private const string IntroKey = "hierarchy-intro";
     private const string GuideKey = "guide";
 
-    // Pictures uploaded in the CMS win over it (see OttoImage).
+    // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage)
     private const string DefaultOttoImage = "images/otto-walk.png";
 
     // Design only: each step's colour, found by Key (earthy colours like a paper collage).
@@ -198,11 +197,10 @@ else
     }
 
     // Full URL of an image stored through the API (GET /api/v1/media/{mediaId} in openapi.yaml).
-    // The endpoint is not built yet, thus no MediaId from seed, currently local file
     private string MediaUrl(Guid id) =>
         new Uri(Http.BaseAddress!, $"api/v1/media/{id}").ToString();
 
-   //Lowering triangle
+    // The bottom layer (the point of the triangle) is a bit taller, so its label has room.
     private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
 
     // The labels lean a little left or right, like stickers.

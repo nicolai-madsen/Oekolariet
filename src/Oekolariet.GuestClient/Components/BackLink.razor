@@ -1,0 +1,11 @@
+@* The "back" sticker in the top-left corner. Use it on every guest page except the front page.
+   The page must have position: relative (e.g. .hierarchy-page), so the sticker is placed in its corner. *@
+<a href="@Path" class="back-link">@Text</a>
+
+@code {
+    [Parameter]
+    public string Path { get; set; } = "/";
+
+    [Parameter]
+    public string Text { get; set; } = GuestMessages.Back;
+}
