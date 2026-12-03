@@ -6,6 +6,9 @@ internal static class ApplicationErrorMessages
     public const string DraftAlreadyExists = "Der findes allerede en kladde til denne udstilling.";
     public const string ExhibitionMustBePublished = "Spillet kan først startes, når udstillingen er udgivet.";
     public const string GameHasNotExpired = "Spillets tid er endnu ikke udløbet.";
+    public const string FileEmpty = "Filen er tom.";
+    public const string FileTooLarge = "Billedet må højst være 5 MB.";
+    public const string FileTypeNotSupported = "Filen skal være PNG, JPEG eller WebP.";
 
     public static string ActiveVersionMissing(Guid versionId) =>
     $"Aktiv version {versionId} mangler i databasen.";

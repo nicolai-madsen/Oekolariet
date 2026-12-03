@@ -29,18 +29,37 @@ public static class ImageFileValidator
             return ImageFileCheckResult.TooLarge;
         }
 
-        bool isPng = HasBytesAt(header, PngSignature, 0);
-        bool isJpeg = HasBytesAt(header, JpegSignature, 0);
-
-        // WebP: "RIFF" at byte 0, then 4 bytes of size (any value), then "WEBP" at byte 8.
-        bool isWebp = HasBytesAt(header, WebpRiff, 0) && HasBytesAt(header, WebpWebp, 8);
-
-        if (isPng || isJpeg || isWebp)
+        // The type comes from the first bytes, see GetContentType below
+        if (GetContentType(header) != null)
         {
             return ImageFileCheckResult.Allowed;
         }
 
         return ImageFileCheckResult.UnsupportedType;
+    }
+
+    // Returns "image/png", "image/jpeg" or "image/webp" from the first bytes of the file.
+    // Returns null if the file is none of them.
+    // We never trust the type the browser sends, only the bytes.
+    public static string? GetContentType(byte[] header)
+    {
+        if (HasBytesAt(header, PngSignature, 0))
+        {
+            return "image/png";
+        }
+
+        if (HasBytesAt(header, JpegSignature, 0))
+        {
+            return "image/jpeg";
+        }
+
+        // WebP: "RIFF" at byte 0, then 4 bytes of size (any value), then "WEBP" at byte 8.
+        if (HasBytesAt(header, WebpRiff, 0) && HasBytesAt(header, WebpWebp, 8))
+        {
+            return "image/webp";
+        }
+
+        return null;
     }
 
     // Returns true if 'data' contains exactly the bytes in 'expected', starting at position 'start'.
