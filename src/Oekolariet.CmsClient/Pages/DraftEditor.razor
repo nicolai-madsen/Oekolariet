@@ -1,8 +1,9 @@
 @page "/exhibitions/{ExhibitionId:guid}/draft"
 
+@using System.Net
 @using Oekolariet.CmsClient.Services
 @using Oekolariet.Shared.Drafts
-@using System.Net
+@using Oekolariet.Shared.Exhibitions
 @inject AuthClient Auth
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -10,51 +11,81 @@
 @using Oekolariet.CmsClient.Components
 
 <PageTitle>Kladde</PageTitle>
-<h1>Kladde</h1>
 
-@if (_loading)
-{
-	<p>Henter kladden...</p>
-}
-else if (_error is not null)
-{
-	<p class="error">@_error</p>
-}
-else if (_draft is null)
-{
-	<p>Der er ingen kladde for denne udstilling endnu.</p>
-	<button @onclick="CreateDraftAsync" disabled="@_creating">Opret Kladde</button>
-}
-else if (_message is not null)
-{
-	<p>@_message</p>
-}
-else
-{
-	<p>Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy</p>
+<div class="draft-editor">
+	<header class="editor-header">
+		<div>
+			<h1>Kladde</h1>
+			@if (_draft is not null)
+			{
+				<p class="meta">Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy</p>
+			}
+		</div>
 
-	@foreach (var contentPage in _draft.Pages.OrderBy(p => p.Order))
+		@if (_draft is not null)
+		{
+			<div class="actions">
+				<RadzenButton Text="Gem kladde" Icon="save" Click="@SaveAsync" Disabled="@_busy" />
+				<RadzenButton Text="Udgiv" Icon="publish" ButtonStyle="ButtonStyle.Success" Click="@PublishAsync" Disabled="@_busy" />
+			</div>
+		}
+	</header>
+	@if (_message is not null)
+	{
+		<RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false" >
+			@_message
+		</RadzenAlert>
+	}
+
+	@if (_loading)
+	{
+		<p>Henter kladden...</p>
+	}
+	else if (_error is not null)
+	{
+		<RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+			@_error
+		</RadzenAlert>
+	}
+	else if (_draft is null)
 	{
 		<section>
-			<h2>@contentPage.Title</h2>
-			<p>@contentPage.Body</p>
+			<p>Der er ingen kladde for denne udstilling endnu.</p>
+			<RadzenButton Text="Opret kladde" Icon="add" Click="@CreateDraftAsync" disabled="@_creating"/>
 		</section>
 	}
-
-	@if (_draft.Game is SortingEditorGameDto sortingGame)
+	else
 	{
-		@* The editor never changes the Game itself (immutable record), it raises GameChanged with a new copy.
-		We then update _draft here (in-memory only, until "Gem kladde" is clicked). This is called One-way dataflow. *@
-		<SortingItemsEditor Game="@sortingGame"
-							GameChanged="@(game => _draft = _draft with { Game = game })" />
+		<section>
+			<h2>Velkomst</h2>
+			<p class="hint">Otto Odders velkomst på gæsteskærmens forside.</p>
+
+			@foreach (var contentPage in _draft.Pages.OrderBy(p => p.Order))
+			{
+				<RadzenStack Gap="0.5rem" Style="max-width: 40rem;">
+					<RadzenLabel Text="Overskrift" Component="@($"title-{contentPage.Id}")" />
+					<RadzenTextBox	Name="@($"title-{contentPage.Id}")"
+									Value="@contentPage.Title"
+									Change="@(title => UpdatePage(contentPage with { Title = title }))" />
+
+					<RadzenLabel Text="Tekst" Component="@($"body-{contentPage.Id}")" />
+					<RadzenTextArea Name="@($"body-{contentPage.Id}")"
+									Value="@contentPage.Body"
+									Rows="3"
+									Change="@(body => UpdatePage(contentPage with { Body = body }))" />
+				</RadzenStack>
+			}
+		</section>
+
+		@if (_draft.Game is SortingEditorGameDto sortingGame)
+		{
+			@* The editor never changes the Game itself (immutable record), it raises GameChanged with a new copy.
+			    We then update _draft here (in-memory only, until "Gem kladde" is clicked). This is called One-way dataflow. *@
+			<SortingItemsEditor Game="@sortingGame"
+								GameChanged="@(game => _draft = _draft with { Game = game })" />
+		}
 	}
-
-	<div>
-		<RadzenButton Text="Gem kladde" Icon="save" Click="@SaveAsync" Disabled="@_busy"/>
-
-		<RadzenButton Text="Udgiv" Icon="publish" ButtonStyle="ButtonStyle.Success" Click="@PublishAsync" Disabled="@_busy" />
-	</div>
-}
+</div>
 
 @code {
 	[Parameter] // Binds to the {ExhibitionId:guid} in the page route
@@ -120,6 +151,17 @@ else
 		{
 			_creating = false;
 		}
+	}
+
+	private void UpdatePage(PageDto updatedPage)
+	{
+		if (_draft is null) return;
+
+		var pages = _draft.Pages
+			.Select(page => page.Id == updatedPage.Id ? updatedPage : page)
+			.ToList();
+
+		_draft = _draft with { Pages = pages };
 	}
 
 	private async Task SaveAsync()
