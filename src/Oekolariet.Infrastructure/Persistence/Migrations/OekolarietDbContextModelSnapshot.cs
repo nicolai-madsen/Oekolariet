@@ -191,6 +191,31 @@ namespace Oekolariet.Infrastructure.Persistence.Migrations
                     b.ToTable("Games", (string)null);
                 });
 
+            modelBuilder.Entity("Oekolariet.Domain.Aggregates.MediaFiles.MediaFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MediaFiles", (string)null);
+                });
+
             modelBuilder.Entity("Oekolariet.Domain.Aggregates.Drafts.Draft", b =>
                 {
                     b.HasOne("Oekolariet.Domain.Aggregates.Exhibitions.Exhibition", null)
