@@ -27,7 +27,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       # Overskriver ConnectionStrings:Oekolariet i appsettings
       ConnectionStrings__Oekolariet: "Server=db;Database=Oekolariet;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
-      # CORS: allow the GuestClient (browser on localhost:5000) to call the API
+      # CORS: allow the GuestClient (localhost:5000) and the CmsClient (localhost:5001) to call the API
       Cors__AllowedOrigins__0: "http://localhost:5000"
       Cors__AllowedOrigins__1: "http://localhost:5001"
       # The secret key for login tokens, from .env (never written here)

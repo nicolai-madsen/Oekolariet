@@ -10,6 +10,7 @@ using Oekolariet.Infrastructure.Seeding;
 using Oekolariet.Application.Auth;
 using Oekolariet.Infrastructure.Security;
 using Oekolariet.Application.Avatars;
+using Oekolariet.Application.Media;
 
 
 namespace Oekolariet.Infrastructure;
@@ -39,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, IdentityPasswordHasher>();
         services.AddScoped<IEditorRepository, EditorRepository>();
         services.AddScoped<IAvatarRepository, AvatarRepository>();
+        services.AddScoped<IMediaFileRepository, MediaFileRepository>();
 
         return services;
     }

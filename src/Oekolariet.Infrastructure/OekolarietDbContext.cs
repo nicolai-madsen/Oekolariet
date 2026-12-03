@@ -6,6 +6,7 @@ using Oekolariet.Domain.Aggregates.ExhibitionVersions;
 using Oekolariet.Domain.Aggregates.Games;
 using Oekolariet.Infrastructure.Converters;
 using Oekolariet.Domain.Aggregates.Avatars;
+using Oekolariet.Domain.Aggregates.MediaFiles;
 
 namespace Oekolariet.Infrastructure;
 
@@ -17,6 +18,7 @@ public sealed class OekolarietDbContext(DbContextOptions<OekolarietDbContext> op
     public DbSet<ExhibitionVersion> ExhibitionVersions => Set<ExhibitionVersion>();
     public DbSet<Draft> Drafts => Set<Draft>();
     public DbSet<Editor> Editors => Set<Editor>();
+    public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

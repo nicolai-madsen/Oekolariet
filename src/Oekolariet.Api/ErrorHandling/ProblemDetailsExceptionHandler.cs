@@ -19,8 +19,11 @@ internal sealed class ProblemDetailsExceptionHandler(
             ConflictException => (StatusCodes.Status409Conflict, "Konflikt"),
             DomainConflictException => (StatusCodes.Status409Conflict, "Konflikt"),
             DomainException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
+            UnprocessableException => (StatusCodes.Status422UnprocessableEntity, "Kladden kan ikke udgives"),
 
             ValidationException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
+            FileTooLargeException => (StatusCodes.Status413PayloadTooLarge, "Filen er for stor"),
+            UnsupportedFileTypeException => (StatusCodes.Status415UnsupportedMediaType, "Filtypen understøttes ikke"),
             _ => (0, string.Empty),
         };
 

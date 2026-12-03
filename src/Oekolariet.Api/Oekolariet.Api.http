@@ -127,6 +127,16 @@ Content-Type: application/json
   "game": { "type": "Sorting", "title": "", "intro": "", "durationSeconds": 30, "categories": [], "items": [] }
 }
 
+
+### CMS: Publish Draft (expected 201, VersionNumber +1. Run "Create Draft" first tho
+POST {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft/publish
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+
+### Cms: Publish without a draft (expected 404)
+POST {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft/publish
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
 ### 1. Hent avatarer uden login
 GET http://localhost:8080/api/v1/avatars
 

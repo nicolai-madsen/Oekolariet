@@ -25,6 +25,10 @@ else if (_draft is null)
 	<p>Der er ingen kladde for denne udstilling endnu.</p>
 	<button @onclick="CreateDraftAsync" disabled="@_creating">Opret Kladde</button>
 }
+else if (_message is not null)
+{
+	<p>@_message</p>
+}
 else
 {
 	<p>Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy</p>
@@ -43,6 +47,12 @@ else
 							GameChanged="@(game => _draft = _draft with { Game = game })" />
 		<AvatarCatalog />
 	}
+
+	<div>
+		<RadzenButton Text="Gem kladde" Icon="save" Click="@SaveAsync" Disabled="@_busy"/>
+
+		<RadzenButton Text="Udgiv" Icon="publish" ButtonStyle="ButtonStyle.Success" Click="@PublishAsync" Disabled="@_busy" />
+	</div>
 }
 
 @code {
@@ -53,6 +63,9 @@ else
 
 	private bool _loading = true;
 	private string? _error;
+
+	private bool _busy; // true while saving or publishing, so the user cant just spam click it
+	private string? _message; // For feedback to the editor (saved, published or if something failed)
 
 	private bool _creating;
 
@@ -107,7 +120,68 @@ else
 			_creating = false;
 		}
 	}
-	
+
+	private async Task SaveAsync()
+	{
+		if (_draft is null) return;
+
+		_busy = true;
+		_message = null;
+
+		try
+		{
+			// The API returns the saved draft (new UpdatedAt/Updatedby), so we use that 
+			_draft = await Drafts.ReplaceAsync(_draft);
+			_message = "Kladden er gemt.";
+		}
+		catch (HttpRequestException ex)
+		{
+			if (ex.StatusCode == HttpStatusCode.Unauthorized)
+			{
+				await LoginExpiredAsync();
+				return;
+			}
+			_message = "Kunne ikke gemme kladden.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task PublishAsync()
+	{
+		if (_draft is null) return;
+
+		_busy = true;
+		_message = null;
+
+		try
+		{
+			// publish uses the draft on the SERVER, not what is on the screen.
+			await Drafts.ReplaceAsync(_draft);
+
+			var version = await Drafts.PublishAsync(ExhibitionId);
+
+			// The server removed the draft, so we do the same here
+			_draft = null;
+			_message = $"Version {version.VersionNumber} er udgivet.";
+		}
+		catch (HttpRequestException ex)
+		{
+			if (ex.StatusCode == HttpStatusCode.Unauthorized)
+			{
+				await LoginExpiredAsync();
+				return;
+			}
+			_message = "Kunne ikke udgive kladden.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
 	// The API said 401: the token is too old (8 hours) or missing. Log out and go to the login page
 	private async Task LoginExpiredAsync()
 	{
