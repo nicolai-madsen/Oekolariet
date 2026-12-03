@@ -2,6 +2,27 @@
 @using Oekolariet.Shared.Games
 
 <section>
+	<h2>Quizzens indstillinger</h2>
+	<RadzenStack Gap="0.5rem" Style="max-width: 40rem;">
+		<RadzenLabel Text="Titel" Component="gameTitle"/>
+		<RadzenTextBox	Name="gametitle"
+						Value="@Game.Title"
+						Change="@(title => GameChanged.InvokeAsync(Game with { Title = title }))" />
+
+		<RadzenLabel Text="Intro-tekst" Component="gameIntro"/>
+		<RadzenTextArea Name="gameIntro"
+						Value="@Game.Intro"
+						Rows="3"
+						Change="@(intro => GameChanged.InvokeAsync(Game with { Intro = intro }))"/>
+
+		<RadzenLabel Text="Spilletid (sekunder)" Component="gameDuration"/>
+		<RadzenNumeric	TValue="int"
+						Name="gameDuration"
+						Value="@Game.DurationSeconds"
+						Min="10"
+						Change="@((int seconds) => GameChanged.InvokeAsync(Game with { DurationSeconds = seconds }))"/>
+	</RadzenStack>
+
 	<h2>Genstande i sorteringsquizzen</h2>
 	<RadzenButton Text="Tilføj genstand"
 				  Icon="add"
@@ -12,6 +33,7 @@
 					Data="@Game.Items"
 					EmptyText="Der er ingen genstande i denne kladde endnu.">
 		<Columns>
+			<!-- "ITEM" -->
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Genstand">
 				<Template Context="item">
 					<RadzenTextBox Value="@item.Name"
@@ -20,6 +42,7 @@
 				</Template>
 			</RadzenDataGridColumn>
 
+			<!-- "CORRECT CATEGORY" -->
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
 				<Template Context="item">
 					<RadzenDropDown TValue="Guid"
@@ -31,6 +54,18 @@
 									aria-label="Korrekt kategori" />
 				</Template>
 			</RadzenDataGridColumn>
+
+			<!-- "EXPLANATION" -->
+			<RadzenDataGridColumn>
+				<Template Context="item">
+					<RadzenTextArea	Value="@item.Explanation"
+									Rows="2"
+									Change="@(explanation => UpdateItemAsync(item with { Explanation = NullIfBlank(explanation) }))"
+									aria-label="Foklaring til gæsten"/>
+				</Template>
+			</RadzenDataGridColumn>
+
+			<!-- "ACTION" -->
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Handling">
 				<Template Context="item">
 					<RadzenButton Text="Fjern fra kladde"
@@ -77,4 +112,9 @@
 		var items = Game.Items.Where(item => item.Id != itemId).ToList();
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
+
+	// If Explanation is left empty, no talking bubble. If someone then enters "", that's (with strings) also null, but that will then give an empty talking bubble.
+	// This just normalizes an empty string "" to be null, so that problem gets solved.
+	private static string? NullIfBlank(string? text) =>
+		string.IsNullOrWhiteSpace(text) ? null : text;
 }

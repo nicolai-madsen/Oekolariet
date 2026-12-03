@@ -43,6 +43,8 @@ else
 
 	@if (_draft.Game is SortingEditorGameDto sortingGame)
 	{
+		@* The editor never changes the Game itself (immutable record), it raises GameChanged with a new copy.
+		We then update _draft here (in-memory only, until "Gem kladde" is clicked). This is called One-way dataflow. *@
 		<SortingItemsEditor Game="@sortingGame"
 							GameChanged="@(game => _draft = _draft with { Game = game })" />
 	}
