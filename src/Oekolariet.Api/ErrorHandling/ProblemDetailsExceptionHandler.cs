@@ -22,6 +22,8 @@ internal sealed class ProblemDetailsExceptionHandler(
             UnprocessableException => (StatusCodes.Status422UnprocessableEntity, "Kladden kan ikke udgives"),
 
             ValidationException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
+            FileTooLargeException => (StatusCodes.Status413PayloadTooLarge, "Filen er for stor"),
+            UnsupportedFileTypeException => (StatusCodes.Status415UnsupportedMediaType, "Filtypen understøttes ikke"),
             _ => (0, string.Empty),
         };
 

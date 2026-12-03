@@ -13,13 +13,14 @@ internal static class DomainErrorMessages
     public const string GameDurationMustBePositive = "Spillets varighed skal være større end nul.";
     public const string GameExpired = "Tiden er udløbet.";
     public const string ItemAlreadyAnswered = "Genstanden er allerede besvaret i denne runde.";
-    public const string CategoryNotInGame =
-    "Den valgte kategori findes ikke i denne spilrunde.";
+    public const string CategoryNotInGame = "Den valgte kategori findes ikke i denne spilrunde.";
     public const string ExhibitionIdRequired = "ExhibitionId må ikke være tomt.";
     public const string UpdatedByRequired = "UpdatedBy er påkrævet.";
     public const string PublishedByRequired = "PublishedBy er påkrævet.";
     public const string ArchivedExhibitionCannotBePublished = "En arkiveret udstilling kan ikke udgives.";
     public const string GameHasNoItems = "Spillet har ingen genstande.";
+    public const string ContentTypeRequired = "Filtypen er påkrævet.";
+    public const string FileDataRequired = "Filen er tom.";
 
     public static string ItemReferencesUnknownCategory(string itemName)
     {

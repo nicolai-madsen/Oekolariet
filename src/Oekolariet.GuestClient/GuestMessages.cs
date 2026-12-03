@@ -1,0 +1,10 @@
+namespace Oekolariet.GuestClient;
+
+public static class GuestMessages
+{
+    public const string LoadFailed = "Ups! Noget gik galt. Spørg en medarbejder om hjælp.";
+
+    public const string Loading = "Henter …";
+
+    public const string Back = "← Tilbage";
+}
