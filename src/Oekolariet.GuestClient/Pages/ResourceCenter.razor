@@ -1,0 +1,136 @@
+@page "/ressourcecenter"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+
+<PageTitle>RessourceCenter Vejle</PageTitle>
+
+@if (_error is not null)
+{
+	<p class="error">@_error</p>
+}
+else if (_version is null)
+{
+	<p>@GuestMessages.Loading</p>
+}
+else
+{
+	<main class="page-bg offer-page" style="@Exhibition.PageStyle(_version.Theme)">
+		<BackLink />
+		<RadzenStack AlignItems="AlignItems.Center">
+			<RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+				@_area?.Title
+			</RadzenText>
+		</RadzenStack>
+
+		<RadzenRow Gap="2rem" AlignItems="AlignItems.Start" class="page-layout">
+
+			@* Left Side: Otto explains the selected offer *@
+			<RadzenColumn Size="12" SizeMD="5">
+				<RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+					<RadzenCard class="otto-bubble">
+						@if (_selected is null)
+						{
+							<p class="bubble-text">@_intro?.Body</p>
+						}
+						else
+						{
+							<h2 class="bubble-title">@_selected.Title</h2>
+							<p class="bubble-text">@_selected.Body</p>
+
+							@if (_selected.MediaId is { } imageId)
+							{
+								<img class="bubble-image" src="@Exhibition.MediaUrl(imageId)" alt="@_selected.Title" />
+							}
+						}
+					</RadzenCard>
+
+					<RadzenImage Path="@OttoImage" AlternateText="@_guide?.Title" class="otto-img" />
+				</RadzenStack>
+			</RadzenColumn>
+
+			@* Right Side: one post-it per offer *@
+			<RadzenColumn Size="12" SizeMD="7">
+				<div class="offer-grid">
+					@for (var i = 0; i < _offers.Count; i++)
+					{
+						var offer = _offers[i];
+						var index = i;
+
+						<button type="button"
+								class="offer-card @(IsSelected(offer) ? "selected" : "")"
+								style="--tilt: @(TiltFor(index))deg;"
+								aria-pressed="@(IsSelected(offer) ? "true" : "false")"
+								@onclick="() => _selected = offer">
+							<img src="@PaperFor(index)" alt="" class="offer-paper" />
+							<span class="offer-title">@offer.Title</span>
+						</button>
+					}
+				</div>
+			</RadzenColumn>
+		</RadzenRow>
+	</main>
+}
+
+@code {
+	// Keys from the seed data. The code finds tiles by Key, while the CMS owns the text.
+	private const string AreaKey = "offer";
+	private const string IntroKey = "offer-intro";
+	private const string GuideKey = "guide";
+
+	private const string DefaultOttoImage = "images/otto-wave.png";
+
+	// Design only; the post-its cycle through the four colours.
+	private static readonly string[] Papers =
+	[
+		"images/pink-postit.png",
+		"images/yellow-postit.png",
+		"images/green-postit.png",
+		"images/blue-postit.png",
+	];
+
+	private ActiveVersionDto? _version;
+	private string? _error;
+
+	private TileDto? _area;
+	private TileDto? _intro;
+	private TileDto? _guide;
+	private List<TileDto> _offers = [];
+	private TileDto? _selected; // null = show the intro
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			_version = await Exhibition.GetActiveVersionAsync();
+		}
+		catch (HttpRequestException)
+		{
+			_error = GuestMessages.LoadFailed;
+			return;
+		}
+
+		if (_version is null)
+		{
+			_error = GuestMessages.LoadFailed;
+			return;
+		}
+
+		_area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+		_intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+		_guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+
+		_offers = _version.Tiles
+			.Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+			.OrderBy(t => t.Order)
+			.ToList();
+	}
+
+	private bool IsSelected(TileDto offer) => _selected?.Key == offer.Key;
+
+	private static string PaperFor(int index) => Papers[index % Papers.Length];
+
+	private static int TiltFor(int index) => index % 2 == 0 ? -2 : 2;
+
+	private string OttoImage =>
+		(_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+}

@@ -61,7 +61,21 @@ internal static class DevelopmentSeeder
             new Tile("hierarchy-intro", ParentKey: "hierarchy", Order: 0, "Velkommen",
                 Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null),
             // The exhibition's guide (mascot). Name and picture are content, so another exhibition can have another guide.
-            new Tile("guide", ParentKey: null, Order: 0, "Otto Odder", Body: null, MediaId: null)
+            new Tile("guide", ParentKey: null, Order: 0, "Otto Odder", Body: null, MediaId: null),
+
+            // RessourceCenter Vejle's offers (front-page tile "offer")
+            new Tile("offer-intro", ParentKey: "offer", Order: 0, "Velkommen",
+                Body: "RessourceCenter Vejle på Voervej 12 er Vejles genbrugsplads – og meget mere. Tryk på et tilbud og se, hvad du kan opleve!", MediaId: null),
+            new Tile("offer-recycling-site", ParentKey: "offer", Order: 1, "Genbrugspladsen",
+                Body: "Her afleverer du dit affald sorteret i de rigtige containere. Åben hverdage 7–18 og weekend og helligdage 9–18.", MediaId: null),
+            new Tile("offer-learning-bridge", ParentKey: "offer", Order: 2, "Læringsbroen",
+                Body: "Gå langs ni platforme og kig direkte ned i hallerne, hvor store maskiner håndterer affaldet. Gratis i åbningstiden.", MediaId: null),
+            new Tile("offer-lab", ParentKey: "offer", Order: 3, "Laboratoriet",
+                Body: "Et kreativt værksted, hvor du kan reparere og upcycle gamle ting, så de får nyt liv.", MediaId: null),
+            new Tile("offer-shop", ParentKey: "offer", Order: 4, "Butikken",
+                Body: "Find gratis genbrugsting som porcelæn, møbler og legetøj. Åben lørdag og søndag 9–17.30.", MediaId: null),
+            new Tile("offer-bygigen", ParentKey: "offer", Order: 5, "BygIgen",
+                Body: "Et gratis byggemarked, hvor du kan aflevere og hente gode byggematerialer.", MediaId: null),
             ],
            
             new SortingGame(
