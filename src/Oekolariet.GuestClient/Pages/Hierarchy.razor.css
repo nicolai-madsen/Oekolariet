@@ -3,7 +3,6 @@
   position: relative;
 }
 
-  /* Back button: a white note (RadzenLink, so it needs ::deep) */
   .hierarchy-page ::deep .hierarchy-back {
     position: absolute;
     top: 2rem;
@@ -18,9 +17,8 @@
     box-shadow: 3px 6px 6px rgba(0, 0, 0, 0.35);
   }
 
-/* ─── The pyramid (plain HTML, so no ::deep needed) ─── */
+/* ─── The pyramid */
 
-/* Holds both layers on top of each other. The filter gives the whole collage one shadow. */
 .pyramid-wrap {
   position: relative;
   width: 100%;
@@ -133,7 +131,6 @@
   border-radius: 0.5rem;
 }
 
-/* otto-walk.png is landscape, so it needs more width than the standing Otto on the front page */
 .hierarchy-page ::deep .hierarchy-otto {
   max-width: 28rem;
 }
