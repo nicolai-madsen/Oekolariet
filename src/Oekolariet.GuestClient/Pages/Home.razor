@@ -1,8 +1,6 @@
 @page "/"
-@using Microsoft.Extensions.Configuration
 @using Oekolariet.Shared.Exhibitions
-@inject HttpClient Http
-@inject IConfiguration Configuration
+@inject ExhibitionClient Exhibition
 
 <PageTitle>Økolariet</PageTitle>
 
@@ -16,7 +14,7 @@ else if (_version is null)
 }
 else
 {
-    <main class="page-bg" style="@($"--font-family: {_version.Theme.FontFamily}; {BackgroundStyle}")">
+    <main class="page-bg" style="@Exhibition.PageStyle(_version.Theme)">
         <RadzenStack AlignItems="AlignItems.Center">
             <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
                 @(_welcome?.Title ?? "Økolariet")
@@ -71,7 +69,6 @@ else
         new("offer", "", "images/pink-postit.png", -1),
     ];
 
-
     private IEnumerable<Area> Areas => Slots
         .Select(slot => (
             slot,
@@ -82,39 +79,33 @@ else
             Title: x.tile?.Title ?? "",
             x.slot.Url,
             x.slot.Paper,
-            Art: x.tile?.MediaId is { } id ? MediaUrl(id) : null, 
+            Art: x.tile?.MediaId is { } id ? Exhibition.MediaUrl(id) : null,
             x.slot.Tilt));
 
     // The picture comes from the API (uploaded in the CMS). The local file is only a backup,
     // so the page still looks right if an editor removes the picture.
     private string OttoImage =>
-        _welcome?.MediaId is { } id ? MediaUrl(id) : "images/otto-wave.png";
-
-    private string BackgroundStyle =>
-        _version?.Theme.BackgroundMediaId is { } id
-            ? $"background-image: url('{MediaUrl(id)}');"
-            : "";
-
-    private string MediaUrl(Guid id) =>
-        new Uri(Http.BaseAddress!, $"api/v1/media/{id}").ToString();
+    _welcome?.MediaId is { } id ? Exhibition.MediaUrl(id) : "images/otto-wave.png";
 
     protected override async Task OnInitializedAsync()
     {
-        var exhibitionId = Configuration["ExhibitionId"];
-
         try
         {
-            _version = await Http.GetFromJsonAsync<ActiveVersionDto>(
-                $"api/v1/exhibitions/{exhibitionId}/active-version");
+            _version = await Exhibition.GetActiveVersionAsync();
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            _error = $"Kunne ikke hente udstillingen ({ex.StatusCode}).";
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
         }
     }
+
     private sealed record Slot(string Key, string Url, string Paper, int Tilt);
 
     private sealed record Area(string Title, string Url, string Paper, string? Art, int Tilt);
-
-
 }

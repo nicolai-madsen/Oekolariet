@@ -1,8 +1,6 @@
 @page "/affaldshierarki"
-@using Microsoft.Extensions.Configuration
 @using Oekolariet.Shared.Exhibitions
-@inject HttpClient Http
-@inject IConfiguration Configuration
+@inject ExhibitionClient Exhibition
 
 <PageTitle>Affaldshierarkiet</PageTitle>
 
@@ -17,7 +15,7 @@ else if (_version is null)
 else
 {
     @* page-bg, page-banner, page-layout, otto-bubble, bubble-text and otto-img are shared from app.css *@
-    <main class="page-bg hierarchy-page" style="@PageStyle">
+    <main class="page-bg hierarchy-page" style="@Exhibition.PageStyle(_version.Theme)">
         <BackLink />
         <RadzenStack AlignItems="AlignItems.Center">
             <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
@@ -77,7 +75,7 @@ else
 
                             @if (_selectedStep.MediaId is { } stepImageId)
                             {
-                                <img class="bubble-image" src="@MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
+                                <img class="bubble-image" src="@Exhibition.MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
                             }
 
                             @* TODO: QUIZ *@
@@ -124,18 +122,9 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var exhibitionId = Configuration["ExhibitionId"];
-
-        if (string.IsNullOrWhiteSpace(exhibitionId))
-        {
-            _error = GuestMessages.LoadFailed;
-            return;
-        }
-
         try
         {
-            _version = await Http.GetFromJsonAsync<ActiveVersionDto>(
-                $"api/v1/exhibitions/{exhibitionId}/active-version");
+            _version = await Exhibition.GetActiveVersionAsync();
         }
         catch (HttpRequestException)
         {
@@ -170,35 +159,7 @@ else
     // 2. Otherwise the guide's picture for the whole exhibition
     // 3. Otherwise the default that ships with the app
     private string OttoImage =>
-        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? MediaUrl(id) : DefaultOttoImage;
-
-
-    private string PageStyle
-    {
-        get
-        {
-            if (_version is null)
-            {
-                return "";
-            }
-
-            var theme = _version.Theme;
-            var style = $"--font-family: {theme.FontFamily}; " +
-                        $"--primary: {theme.PrimaryColor}; " +
-                        $"--secondary: {theme.SecondaryColor};";
-
-            if (theme.BackgroundMediaId is { } id)
-            {
-                style += $" background-image: url('{MediaUrl(id)}');";
-            }
-
-            return style;
-        }
-    }
-
-    // Full URL of an image stored through the API (GET /api/v1/media/{mediaId} in openapi.yaml).
-    private string MediaUrl(Guid id) =>
-        new Uri(Http.BaseAddress!, $"api/v1/media/{id}").ToString();
+        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
 
     // The bottom layer (the point of the triangle) is a bit taller, so its label has room.
     private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
