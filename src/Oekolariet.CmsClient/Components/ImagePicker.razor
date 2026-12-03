@@ -1,0 +1,80 @@
+@using Oekolariet.CmsClient.Services
+@inject MediaClient Media
+
+@* Shows the current image and lets the editor upload a new one (US14, 6.4).
+   Use it with @bind-MediaId="item.MediaId" *@
+<RadzenStack Gap="0.5rem">
+    @if (MediaId is Guid id)
+    {
+        <RadzenImage Path="@Media.GetImageUrl(id)" AlternateText="Nuværende billede" Style="max-width: 240px; max-height: 160px;" />
+    }
+    else
+    {
+        <RadzenText TextStyle="TextStyle.Body2">Intet billede</RadzenText>
+    }
+
+    <RadzenLabel Text="Vælg nyt billede (PNG, JPEG eller WebP, maks. 5 MB)" Component="@_inputId" />
+    <InputFile id="@_inputId" accept="image/png,image/jpeg,image/webp" OnChange="@UploadAsync" disabled="@_isUploading" />
+
+    @if (_isUploading)
+    {
+        <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" Style="height: 6px;" />
+    }
+
+    @if (_errorMessage != null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_errorMessage</RadzenAlert>
+    }
+</RadzenStack>
+
+@code {
+    // Same limit as ImageFileValidator.MaxSizeBytes in the API (5 MB)
+    private const long MaxSizeBytes = 5 * 1024 * 1024;
+
+    // The image that is chosen now (null = no image)
+    [Parameter] public Guid? MediaId { get; set; }
+
+    // Tells the page the id of the new image. The name "MediaIdChanged" makes @bind-MediaId work.
+    [Parameter] public EventCallback<Guid?> MediaIdChanged { get; set; }
+
+    // A unique id, so the label works even when there are many pickers on one page
+    private readonly string _inputId = $"image-{Guid.NewGuid()}";
+
+    private bool _isUploading;
+    private string? _errorMessage;
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _errorMessage = null;
+        var file = e.File;
+
+        // Check the size here first, so a too large file is never sent
+        if (file.Size > MaxSizeBytes)
+        {
+            _errorMessage = "Billedet må højst være 5 MB.";
+            return;
+        }
+
+        _isUploading = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxSizeBytes);
+            var result = await Media.UploadAsync(stream, file.Name, file.ContentType);
+
+            if (result.IsSuccess)
+            {
+                // Give the new id to the page. The old image is not deleted (older versions may use it).
+                await MediaIdChanged.InvokeAsync(result.Media!.Id);
+            }
+            else
+            {
+                // The old image stays, and the editor sees why
+                _errorMessage = result.ErrorMessage;
+            }
+        }
+        finally
+        {
+            _isUploading = false;
+        }
+    }
+}
