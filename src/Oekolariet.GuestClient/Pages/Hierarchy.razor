@@ -1,0 +1,192 @@
+@page "/affaldshierarki"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+
+<PageTitle>Affaldshierarkiet</PageTitle>
+
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+else if (_version is null)
+{
+    <p>@GuestMessages.Loading</p>
+}
+else
+{
+    @* page-bg, page-banner, page-layout, otto-bubble, bubble-text and otto-img are shared from app.css *@
+    <main class="page-bg hierarchy-page" style="@Exhibition.PageStyle(_version.Theme)">
+        <BackLink />
+        <RadzenStack AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                @_area?.Title
+            </RadzenText>
+        </RadzenStack>
+
+        <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
+
+            @* Left: the pyramid *@
+            <RadzenColumn Size="12" SizeMD="7">
+                <div class="pyramid-wrap">
+
+                    @* Layer 1: the decorative paper triangle (not clickable) *@
+                    <div class="pyramid-frame" aria-hidden="true">
+                        <div class="pyramid">
+                            @for (var i = 0; i < _steps.Count; i++)
+                            {
+                                var step = _steps[i];
+                                <div class="pyramid-layer @(IsSelected(step) ? "selected" : "")"
+                                     style="background-color: @ColorFor(step); --grow: @GrowFor(i); clip-path: @TornEdgeFor(i);"></div>
+                            }
+                        </div>
+                    </div>
+
+                    @* Layer 2: the buttons with the white labels, on top of the triangle *@
+                    <div class="pyramid-buttons">
+                        @for (var i = 0; i < _steps.Count; i++)
+                        {
+                            var step = _steps[i];
+                            var index = i;
+
+                            <button type="button"
+                                    class="layer-button"
+                                    style="--grow: @GrowFor(index); --tilt: @(TiltFor(index))deg;"
+                                    aria-pressed="@(IsSelected(step) ? "true" : "false")"
+                                    @onclick="() => SelectStep(step)">
+                                <span class="layer-label @(IsSelected(step) ? "selected" : "")">@step.Title</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            </RadzenColumn>
+
+            @* Right: Otto and his speech bubble *@
+            <RadzenColumn Size="12" SizeMD="5">
+                <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+                    <RadzenCard class="otto-bubble hierarchy-bubble">
+                        @if (_selectedStep is null)
+                        {
+                            <p class="bubble-text">@_intro?.Body</p>
+                        }
+                        else
+                        {
+                            <h2 class="bubble-title">@_selectedStep.Title</h2>
+                            <p class="bubble-text">@_selectedStep.Body</p>
+
+                            @if (_selectedStep.MediaId is { } stepImageId)
+                            {
+                                <img class="bubble-image" src="@Exhibition.MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
+                            }
+
+                            @* TODO: QUIZ *@
+                        }
+                    </RadzenCard>
+
+                    <RadzenImage Path="@OttoImage"
+                                 AlternateText="@_guide?.Title"
+                                 class="otto-img hierarchy-otto" />
+                </RadzenStack>
+            </RadzenColumn>
+        </RadzenRow>
+    </main>
+}
+
+@code {
+    // Keys from the seed data. The code finds tiles by Key
+    private const string AreaKey = "hierarchy";
+    private const string IntroKey = "hierarchy-intro";
+    private const string GuideKey = "guide";
+
+    // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage)
+    private const string DefaultOttoImage = "images/otto-walk.png";
+
+    // Design only: each step's colour, found by Key (earthy colours like a paper collage).
+    private const string DefaultColor = "#4F7A33";
+    private static readonly Dictionary<string, string> StepColors = new()
+    {
+        ["hierarchy-prevent"] = "#8BAA3A",
+        ["hierarchy-reuse"] = "#4F7A33",
+        ["hierarchy-recycle"] = "#A8956A",
+        ["hierarchy-recover"] = "#8A8A84",
+        ["hierarchy-dispose"] = "#7A5B3E",
+    };
+
+    private ActiveVersionDto? _version;
+    private string? _error;
+
+    private TileDto? _area;               // the front-page tile "hierarchy"
+    private TileDto? _intro;              // Otto's welcome
+    private TileDto? _guide;              // the exhibition's guide (Otto): name and default picture
+    private List<TileDto> _steps = [];    // the five steps, sorted by Order
+    private TileDto? _selectedStep;       // null = nothing selected yet
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _version = await Exhibition.GetActiveVersionAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+        _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+
+        _steps = _version.Tiles
+            .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    private void SelectStep(TileDto step) => _selectedStep = step;
+
+    private bool IsSelected(TileDto step) => _selectedStep?.Key == step.Key;
+
+    private static string ColorFor(TileDto step) =>
+        StepColors.GetValueOrDefault(step.Key, DefaultColor);
+
+    // 1. This page's own picture (the intro tile), e.g. Otto walking
+    // 2. Otherwise the guide's picture for the whole exhibition
+    // 3. Otherwise the default that ships with the app
+    private string OttoImage =>
+        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+
+    // The bottom layer (the point of the triangle) is a bit taller, so its label has room.
+    private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
+
+    // The labels lean a little left or right, like stickers.
+    private static int TiltFor(int index) => index % 2 == 0 ? -2 : 2;
+
+    // A torn top edge for each paper layer: a zigzag polygon with random dips.
+    // The seed is the index, so every layer always gets the same edge (no flicker on re-render).
+    private static string TornEdgeFor(int index)
+    {
+        if (index == 0)
+        {
+            return "none"; // the top layer has no layer above it
+        }
+
+        var random = new Random(index * 7919);
+        var points = new List<string>();
+
+        for (var x = 0; x <= 100; x += 4)
+        {
+            points.Add($"{x}% {random.Next(3, 13)}px");
+        }
+
+        points.Add("100% 100%");
+        points.Add("0% 100%");
+
+        return $"polygon({string.Join(", ", points)})";
+    }
+}
