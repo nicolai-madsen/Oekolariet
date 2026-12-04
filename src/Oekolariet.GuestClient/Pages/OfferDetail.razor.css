@@ -1,0 +1,117 @@
+/* ─── Page ─── */
+.offer-detail-page {
+  position: relative; /* for the BackLink in the corner */
+}
+
+/* ─── The offer on its coloured paper ─── */
+
+/* The white paper edge around the torn shape, then a shadow (same trick as the selection page) */
+.offer-sheet {
+  max-width: 40rem;
+  margin: 1rem auto 0;
+  filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.35));
+}
+
+/* Colour and torn edge come from the page's code (inline style) */
+.offer-paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.75rem 1.5rem 1.5rem;
+}
+
+/* A photo taped onto the paper. The picture decides the height (its own shape),
+   up to a maximum, so a tall picture can't push the page off the screen */
+.offer-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 8rem; /* without a picture: room for the name sticker */
+  margin: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 6px solid white;
+  background: #f3efe4 url("/images/paper-bg-placeholder.jpg");
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.35);
+  transform: rotate(-1.5deg);
+}
+
+  .offer-photo img {
+    display: block;
+    width: 100%;
+    height: auto; /* keeps the picture's own shape */
+    max-height: 22rem; /* the cap: change this if it is too big or too small */
+    object-fit: contain; /* never crops or stretches the picture */
+  }
+
+/* The white sticker, same as the hierarchy's labels */
+.sticker {
+  margin: 0;
+  padding: 0.3rem 1rem;
+  border-radius: 2px;
+  background: white;
+  color: var(--primary, #1b1b1b); /* text colour from the theme (API) */
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transform: rotate(var(--sticker-tilt, -2deg));
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── One box per child tile: the sticker (Title) sits on the top edge of the note (Body) ─── */
+.offer-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+  .offer-box .sticker {
+    position: relative;
+    z-index: 1; /* on top of the note */
+    margin-bottom: -0.6rem; /* overlaps the note's top edge */
+  }
+
+.box-note {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.3rem 1.5rem 1rem;
+  border-radius: 2px;
+  background: white;
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3);
+  transform: rotate(0.5deg);
+}
+
+  /* Every second note in the theme's field colour */
+  .box-note.field {
+    background: var(--secondary, #A5D6A7); /* field colour from the theme (API) */
+    transform: rotate(-0.5deg);
+  }
+
+  .box-note p {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.4;
+    white-space: pre-line; /* keeps the line breaks the editor typed in the CMS */
+  }
+
+  /* An optional picture in the box, uploaded in the CMS (the child tile's MediaId) */
+  .box-note img {
+    display: block;
+    max-width: 100%;
+    max-height: 8rem;
+    margin-top: 0.5rem;
+  }
+
+/* ─── Otto (RadzenCard and RadzenImage, so ::deep) ─── */
+.offer-detail-page ::deep .offer-detail-bubble {
+  width: 100%;
+  max-height: none;
+}
+
+.offer-detail-page ::deep .offer-detail-otto {
+  max-width: 20rem;
+}
