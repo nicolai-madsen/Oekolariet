@@ -31,7 +31,3 @@
   .quiz-page ::deep .quiz-bins {
     width: min(100%, 38rem);
   }
-.sorting-bin[data-category-name="Pap"] ::deep .sorting-bin-image { 
-  scale: 1.18;
-  transform-origin: center bottom;
-}

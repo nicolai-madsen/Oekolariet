@@ -44,7 +44,6 @@
 						class="page-banner">
 				Sorteringsquizzen
 			</RadzenText>
-		}
 
 		@if (currentItem is null)
 		{
@@ -100,14 +99,15 @@
 				</RadzenText>
 		}
 
-		@* Keep the same element between items so its pointer handlers stay attached. *@
 		<div @ref="itemElement"
 			 hidden="@(currentItem is null)"
 			 style="width: fit-content; position: relative; z-index: 1; touch-action: none;">
-			<RadzenCard Style="padding: 1rem 2rem; cursor: grab; background: transparent; border: 0; box-shadow: none;">@*This card is used to display the current sorting item *@
+				<RadzenCard @key="currentItem?.Id"
+							data-drag-item="true"
+							Style="padding: 1rem 2rem; cursor: grab; background: transparent; border: 0; box-shadow: none;">
 				@if (currentItem?.MediaId is Guid mediaId)
 				{
-						<img @key="currentItem.Id" @* Keep the same element between items so its pointer handlers stay attached. *@
+						<img @key="currentItem.Id"
 							 src="@Exhibition.MediaUrl(mediaId)"
 							 alt="@currentItem.Name"
 							 draggable="false"
@@ -298,14 +298,15 @@
 	}
 
 	[JSInvokable]
-	public async Task HandleBinDrop(string bin)
+	public async Task<bool> HandleBinDrop(string bin)
 	{
 		if (disposed || isBusy || retryCompletion || game is null ||
 			currentItem is null || !Guid.TryParse(bin, out var categoryId))
 		{
-			return;
+			return false;
 		}
 
+		// Only one answer can be submitted at a time.
 		isBusy = true;
 
 		try
@@ -319,7 +320,7 @@
 			{
 				// Keep the countdown mounted so it can finish an expired round.
 				feedback = "Svaret kunne ikke registreres.";
-				return;
+				return false;
 			}
 
 			response.EnsureSuccessStatusCode();
@@ -328,7 +329,7 @@
 			if (result is null)
 			{
 				feedback = "Svaret fra spillet kunne ikke læses.";
-				return;
+				return false;
 			}
 
 			feedback = result.IsCorrect ? "Rigtigt!" : "Forkert.";
@@ -347,16 +348,22 @@
 			{
 				currentItem = remainingItems.Dequeue();
 			}
+
+			// Both correct and incorrect answers consume the item.
+			// JavaScript can keep the submitted card hidden.
+			return true;
 		}
 		catch (HttpRequestException)
 		{
+			// Show the same item again so the guest can retry.
 			feedback = "Svaret kunne ikke bekræftes. Prøv igen.";
+			return false;
 		}
 		finally
 		{
 			isBusy = false;
 
-			// Let the submitted answer finish before processing a timer expiry.
+			// Finish processing the answer before handling a pending timer expiry.
 			if (expiryPending)
 			{
 				expiryPending = false;

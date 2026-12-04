@@ -1,12 +1,20 @@
 export function enableImmediateDrag(card, onDrop) {
   let drag = null;
 
-  // Let the finger move the card without scrolling or selecting text.
+  // Allow touch dragging without scrolling the page or selecting text.
   card.style.touchAction = "none";
   card.style.userSelect = "none";
 
+  function resetDrag() {
+    drag = null;
+    card.style.transform = "";
+  }
+
   card.onpointerdown = event => {
     if (drag || !event.isPrimary || event.button !== 0) return;
+
+    // Ignore presses on the empty wrapper while an answer is being processed.
+    if (!event.target.closest("[data-drag-item]")) return;
 
     event.preventDefault();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -21,33 +29,34 @@ export function enableImmediateDrag(card, onDrop) {
     card.style.transform = `translate(${x}px, ${y}px)`;
   };
 
-  function resetDrag() {
-    drag = null;
-    card.style.transform = "";
-  }
-
   card.onpointerup = async event => {
     if (drag?.id !== event.pointerId) return;
 
+    // Look underneath the dragged item for the bin at the release position.
     const bin = document.elementsFromPoint(event.clientX, event.clientY)
       .find(element => element.hasAttribute("data-bin"));
 
-    if (!bin) {
+    const droppedItem = card.querySelector("[data-drag-item]");
+    if (!bin || !droppedItem) {
       resetDrag();
       return;
     }
 
-    // Hide the item at the bin before resetting its position.
-    card.style.visibility = "hidden";
+    // Hide this item at the bin before moving the wrapper back to the center.
+    droppedItem.style.visibility = "hidden";
     resetDrag();
 
+    let accepted = false;
     try {
-      await onDrop.invokeMethodAsync("HandleBinDrop", bin.dataset.bin);
+      accepted = await onDrop.invokeMethodAsync("HandleBinDrop", bin.dataset.bin);
     } finally {
-      card.style.visibility = "";
+      // Restore the item for another attempt if the answer was not registered.
+      if (!accepted) {
+        droppedItem.style.visibility = "";
+      }
     }
   };
 
-  // Reset the card when the browser releases pointer capture.
+  // Reset the drag if the browser releases pointer capture unexpectedly.
   card.onlostpointercapture = resetDrag;
 }
