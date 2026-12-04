@@ -1,0 +1,114 @@
+@page "/tilbud"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+
+<PageTitle>@(_area?.Title ?? "Tilbud")</PageTitle>
+
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+else if (_version is null)
+{
+    <p>@GuestMessages.Loading</p>
+}
+else
+{
+    <main class="page-bg offers-page" style="@Exhibition.PageStyle(_version.Theme)">
+        <BackLink />
+
+        <RadzenStack AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                @_area?.Title
+            </RadzenText>
+        </RadzenStack>
+
+        <RadzenRow Gap="2rem" class="page-layout">
+            @* Left: Otto introduces the offers (the "offer-intro" tile) *@
+            <RadzenColumn Size="12" SizeMD="4">
+                <div class="otto-column">
+                    <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+                        <RadzenCard class="otto-bubble">
+                            <p class="bubble-text">@_intro?.Body</p>
+                        </RadzenCard>
+                        <RadzenImage Path="@OttoImage" AlternateText="@_guide?.Title" class="otto-img" />
+                    </RadzenStack>
+                </div>
+            </RadzenColumn>
+
+            @* Right: one paper card per offer, in the order the CMS decides *@
+            <RadzenColumn Size="12" SizeMD="8">
+                <nav class="offer-grid" aria-label="@_area?.Title">
+                    @for (var i = 0; i < _offers.Count; i++)
+                    {
+                        var offer = _offers[i];
+
+                        <a @key="offer.Key"
+                           href="@($"/tilbud/{offer.Key}")"
+                           class="offer-card"
+                           style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;">
+                            @if (offer.MediaId is { } imageId)
+                            {
+                                <img class="offer-card-image" src="@Exhibition.MediaUrl(imageId)" alt="" />
+                            }
+                            <span class="offer-card-title">@offer.Title</span>
+                        </a>
+                    }
+                </nav>
+            </RadzenColumn>
+        </RadzenRow>
+    </main>
+}
+
+@code {
+    // Keys from the seed data.
+    private const string AreaKey = "offer";
+    private const string IntroKey = "offer-intro";
+    private const string GuideKey = "guide";
+
+    // Backup picture, only used when no picture is uploaded for the guide in the CMS
+    private const string DefaultOttoImage = "images/otto-default.png";
+
+    private ActiveVersionDto? _version;
+    private string? _error;
+
+    private TileDto? _area;               // the front-page tile "offer": the banner title
+    private TileDto? _intro;              // Otto on this page: what he says and his picture
+    private TileDto? _guide;              // the exhibition's guide: name and backup picture
+    private List<TileDto> _offers = [];   // the offers, sorted by Order
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _version = await Exhibition.GetActiveVersionAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+        _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+
+        // The intro is also a child of "offer", but it is Otto, not an offer
+        _offers = _version.Tiles
+            .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    // 1. This page's own Otto (the intro tile)
+    // 2. Otherwise the guide's picture for the whole exhibition
+    // 3. Otherwise the default that ships with the app
+    private string OttoImage =>
+        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+}
