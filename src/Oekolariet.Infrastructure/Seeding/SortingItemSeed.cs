@@ -27,6 +27,8 @@ internal static class SortingItemSeed
         foreach (var entry in entries)
         {
             var image = SeedImageLoader.Load(entry.ImagePath, createdAtUtc);
+            images.Add(image);
+
 
             items.Add(new SortingItem(
                 Id: Guid.NewGuid(),
