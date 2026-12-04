@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Oekolariet.Domain.Aggregates.MediaFiles;
 using Oekolariet.Domain.Content;
-using Oekolariet.Domain.Media;
 
 namespace Oekolariet.Infrastructure.Seeding;
 
@@ -27,8 +26,7 @@ internal static class SortingItemSeed
 
         foreach (var entry in entries)
         {
-            var image = LoadImage(entry.ImagePath, createdAtUtc);
-            images.Add(image);
+            var image = SeedImageLoader.Load(entry.ImagePath, createdAtUtc);
 
             items.Add(new SortingItem(
                 Id: Guid.NewGuid(),
@@ -41,23 +39,4 @@ internal static class SortingItemSeed
         return (items, images);
     }
 
-    private static MediaFile LoadImage(string imagePath, DateTime createdAtUtc) //This method loads an image from the specified path, validates it, and returns a MediaFile object representing the image.
-    {
-        using var stream = typeof(SortingItemSeed).Assembly
-            .GetManifestResourceStream(imagePath)
-            ?? throw new InvalidOperationException($"Seed image was not found: {imagePath}");
-
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        var data = buffer.ToArray();
-
-        var check = ImageFileValidator.Check(data, data.Length);
-        if (check != ImageFileCheckResult.Allowed)
-        {
-            throw new InvalidOperationException($"Invalid seed image '{imagePath}': {check}.");
-        }
-
-        var contentType = ImageFileValidator.GetContentType(data)!;
-        return MediaFile.Create(Guid.NewGuid(), contentType, data, createdAtUtc);
-    }
 }

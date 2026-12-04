@@ -1,6 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Content Include="Seeding\Bins\Metalaffaldsspand.png">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Seeding\Bins\PapAffaldsspand.png">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Seeding\Bins\PlastAffaldsspand.png">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <Content Include="Seeding\SortingItems\Aeggebakke.png">
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
@@ -160,8 +172,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Seeding/sorting-items.json" LogicalName="sorting-items.json" />
-    <EmbeddedResource Include="Seeding/SortingItems/*.png"
-                  LogicalName="Images/SortingItems/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Seeding/SortingItems/*.png" LogicalName="Images/SortingItems/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Seeding/Bins/*.png" LogicalName="Images/Bins/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
