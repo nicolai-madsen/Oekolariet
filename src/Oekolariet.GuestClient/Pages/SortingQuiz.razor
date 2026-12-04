@@ -38,7 +38,26 @@
 
 <div hidden="@ShowingResult">
 	<RadzenStack Gap="1rem" Style="max-width: 40rem;">
-		<h1>Sortér affaldet</h1>
+		@if (currentItem is null)
+		{
+			<RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1">
+				Sortér affaldet
+			</RadzenText>
+		}
+		else
+		{
+			<div class="quiz-question">
+				<RadzenImage Path="images/green-postit.png"
+							 AlternateText=""
+							 class="quiz-question-paper" />
+
+				<RadzenText TextStyle="TextStyle.H3"
+							TagName="TagName.H1"
+							class="quiz-question-title">
+					Hvilken spand passer?
+				</RadzenText>
+			</div>
+		}
 
 		@if (currentItem is null)
 		{

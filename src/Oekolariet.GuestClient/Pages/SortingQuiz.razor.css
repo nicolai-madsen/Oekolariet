@@ -1,0 +1,27 @@
+.quiz-question {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(90%, 28rem);
+  min-height: 5rem;
+  margin: 0.5rem auto;
+  transform: rotate(-1deg);
+}
+
+  .quiz-question ::deep .quiz-question-paper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(2px 3px 3px rgb(0 0 0 / 25%));
+  }
+
+  .quiz-question ::deep .quiz-question-title {
+    position: relative;
+    margin: 0;
+    padding: 1rem 1.5rem;
+    color: #202719;
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    line-height: 1.15;
+    text-align: center;
+  }
