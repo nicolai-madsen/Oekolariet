@@ -1,11 +1,9 @@
 @implements IDisposable
 
-<div role="timer" aria-label="Tid tilbage"
-	 style="width: 100%; text-align: center;">
-	<div>Tid tilbage</div>
-	<strong style="font-size: 2rem; font-variant-numeric: tabular-nums;">
-		@remainingSeconds sek.
-	</strong>
+<div class="quiz-clock" role="timer" aria-label="Tid tilbage">
+	<RadzenIcon Icon="timer" aria-hidden="true" />
+	<span>Tid tilbage</span>
+	<strong>@remainingSeconds sek.</strong>
 </div>
 
 @code {

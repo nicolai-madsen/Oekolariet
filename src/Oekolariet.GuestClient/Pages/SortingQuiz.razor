@@ -14,6 +14,7 @@
 @inject ExhibitionClient Exhibition
 
 <PageTitle>Sortér affaldet</PageTitle>
+<div class="page-bg quiz-page">
 
 @if (ShowingResult && game is not null)
 {
@@ -37,7 +38,7 @@
 }
 
 <div hidden="@ShowingResult">
-	<RadzenStack Gap="1rem" Style="max-width: 40rem;">
+		<RadzenStack class="quiz-content" AlignItems="AlignItems.Center" Gap="1rem">
 		@if (currentItem is null)
 		{
 			<RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1">
@@ -85,9 +86,22 @@
 				}
 			</div>
 
-			<RadzenButton Text="Start spil"
-						  Click="@StartGameAsync"
-						  Disabled="@(isBusy || selectedAvatarKey is null)" />
+				<RadzenStack Orientation="Orientation.Horizontal"
+							 JustifyContent="JustifyContent.Center"
+							 Gap="0.75rem">
+					<RadzenButton Text="Tilbage"
+								  Icon="arrow_back"
+								  Variant="Variant.Outlined"
+								  ButtonStyle="ButtonStyle.Secondary"
+								  Click="@GoToFrontPage"
+								  Disabled="@isBusy" />
+
+					<RadzenButton Text="Start spil"
+								  Icon="play_arrow"
+								  ButtonStyle="ButtonStyle.Success"
+								  Click="@StartGameAsync"
+								  Disabled="@(isBusy || selectedAvatarKey is null)" />
+				</RadzenStack>
 		}
 		else if (game is not null)
 		{
@@ -119,10 +133,17 @@
 
 		@if (currentItem is not null && game is not null)
 		{
-			<RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
+				<RadzenStack class="quiz-bins"
+							 Orientation="Orientation.Horizontal"
+							 AlignItems="AlignItems.End"
+							 JustifyContent="JustifyContent.Center"
+							 Gap="clamp(0.5rem, 3vw, 2rem)">
 				@foreach (var category in game.Categories)
 				{
-					<div @key="category.Id" data-bin="@category.Id" class="sorting-bin">
+						<div @key="category.Id"
+							 data-bin="@category.Id"
+							 data-category-name="@category.Name"
+							 class="sorting-bin">
 						@if (category.MediaId is Guid mediaId)
 						{
 							<RadzenImage Path="@Exhibition.MediaUrl(mediaId)"
@@ -137,9 +158,11 @@
 				}
 			</RadzenStack>
 
-			<RadzenButton Text="Afbryd spil"
-						  ButtonStyle="ButtonStyle.Secondary"
-						  Click="@GoToFrontPage" />
+				<RadzenButton Text="Afslut spil"
+							  Icon="close"
+							  Variant="Variant.Outlined"
+							  ButtonStyle="ButtonStyle.Secondary"
+							  Click="@GoToFrontPage" />
 		}
 
 		<p role="status">@feedback</p>
@@ -151,6 +174,7 @@
 						  Disabled="@isBusy" />
 		}
 	</RadzenStack>
+</div>
 </div>
 
 @code {
