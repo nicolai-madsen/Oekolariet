@@ -25,3 +25,18 @@
     line-height: 1.15;
     text-align: center;
   }
+.sorting-bin {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 10rem;
+  min-height: 7rem;
+  display: grid;
+  place-items: end center;
+}
+
+  .sorting-bin ::deep .sorting-bin-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }

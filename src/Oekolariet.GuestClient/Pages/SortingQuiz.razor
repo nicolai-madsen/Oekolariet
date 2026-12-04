@@ -122,8 +122,17 @@
 			<RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
 				@foreach (var category in game.Categories)
 				{
-					<div @key="category.Id" data-bin="@category.Id" style="@BinStyle">
-						<strong>@category.Name</strong>
+					<div @key="category.Id" data-bin="@category.Id" class="sorting-bin"> @*Tells the drag-and-drop system which bin this is*@
+						@if (GetBinImage(category.Name) is string imagePath)
+						{
+							<RadzenImage Path="@imagePath"
+										 AlternateText="@category.Name"
+										 class="sorting-bin-image" />
+						}
+						else
+						{
+							<strong>@category.Name</strong>
+						}
 					</div>
 				}
 			</RadzenStack>
@@ -145,8 +154,13 @@
 </div>
 
 @code {
-	private const string BinStyle =
-		"flex: 1; min-height: 7rem; padding: 1rem; border: 2px dashed #52745c; border-radius: 0.5rem;";
+	private static string? GetBinImage(string categoryName) => categoryName switch
+	{
+		"Pap" => "images/bins/PapAffaldsspand.png",
+		"Plast" => "images/bins/PlastAffaldsspand.png",
+		"Metal" => "images/bins/Metalaffaldsspand.png",
+		_ => null
+	};
 
 	private sealed record AvatarOption(string Key, string Name, string FileName);
 
