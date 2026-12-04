@@ -5,11 +5,13 @@
 @using Oekolariet.Shared.Games
 @using Radzen
 @using Radzen.Blazor
+@using Oekolariet.GuestClient.Services
 @implements IAsyncDisposable
 @inject HttpClient Http
 @inject IConfiguration Configuration
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject ExhibitionClient Exhibition
 
 <PageTitle>Sortér affaldet</PageTitle>
 
@@ -82,7 +84,17 @@
 			 hidden="@(currentItem is null)"
 			 style="width: fit-content; position: relative; z-index: 1; touch-action: none;">
 			<RadzenCard Style="padding: 1rem 2rem; cursor: grab;">
-				@currentItem?.Name
+				@if (currentItem?.MediaId is Guid mediaId)
+				{
+					<img src="@Exhibition.MediaUrl(mediaId)"
+						 alt="@currentItem.Name"
+						 draggable="false"
+						 style="display: block; width: 140px; height: 140px; object-fit: contain;" />
+				}
+				else
+				{
+					@currentItem?.Name
+				}
 			</RadzenCard>
 		</div>
 
