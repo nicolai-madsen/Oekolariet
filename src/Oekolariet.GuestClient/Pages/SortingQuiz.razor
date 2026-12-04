@@ -39,25 +39,11 @@
 
 <div hidden="@ShowingResult">
 		<RadzenStack class="quiz-content" AlignItems="AlignItems.Center" Gap="1rem">
-		@if (currentItem is null)
-		{
-			<RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1">
-				Sortér affaldet
+			<RadzenText TextStyle="TextStyle.H3"
+						TagName="TagName.H1"
+						class="page-banner">
+				Sorteringsquizzen
 			</RadzenText>
-		}
-		else
-		{
-			<div class="quiz-question">
-				<RadzenImage Path="images/green-postit.png"
-							 AlternateText=""
-							 class="quiz-question-paper" />
-
-				<RadzenText TextStyle="TextStyle.H3"
-							TagName="TagName.H1"
-							class="quiz-question-title">
-					Hvilken spand passer?
-				</RadzenText>
-			</div>
 		}
 
 		@if (currentItem is null)
@@ -109,7 +95,9 @@
 						   EndsAtUtc="@game.EndsAtUtc"
 						   OnExpired="@CompleteExpiredGameAsync" />
 
-			<p>Træk genstanden hen til den rigtige spand.</p>
+				<RadzenText TextStyle="TextStyle.Body1">
+					Hvilken spand passer? Træk genstanden hen til den.
+				</RadzenText>
 		}
 
 		@* Keep the same element between items so its pointer handlers stay attached. *@
@@ -119,10 +107,11 @@
 			<RadzenCard Style="padding: 1rem 2rem; cursor: grab; background: transparent; border: 0; box-shadow: none;">@*This card is used to display the current sorting item *@
 				@if (currentItem?.MediaId is Guid mediaId)
 				{
-					<img src="@Exhibition.MediaUrl(mediaId)"
-						 alt="@currentItem.Name"
-						 draggable="false"
-						 style="display: block; width: 140px; height: 140px; object-fit: contain;" />
+						<img @key="currentItem.Id" @* Keep the same element between items so its pointer handlers stay attached. *@
+							 src="@Exhibition.MediaUrl(mediaId)"
+							 alt="@currentItem.Name"
+							 draggable="false"
+							 style="display: block; width: 140px; height: 140px; object-fit: contain;" />
 				}
 				else
 				{

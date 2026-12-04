@@ -26,15 +26,26 @@ export function enableImmediateDrag(card, onDrop) {
     card.style.transform = "";
   }
 
-  card.onpointerup = event => {
+  card.onpointerup = async event => {
     if (drag?.id !== event.pointerId) return;
 
-    // Look underneath the card to find the bin at the release position.
     const bin = document.elementsFromPoint(event.clientX, event.clientY)
       .find(element => element.hasAttribute("data-bin"));
 
+    if (!bin) {
+      resetDrag();
+      return;
+    }
+
+    // Hide the item at the bin before resetting its position.
+    card.style.visibility = "hidden";
     resetDrag();
-    if (bin) onDrop.invokeMethodAsync("HandleBinDrop", bin.dataset.bin);
+
+    try {
+      await onDrop.invokeMethodAsync("HandleBinDrop", bin.dataset.bin);
+    } finally {
+      card.style.visibility = "";
+    }
   };
 
   // Reset the card when the browser releases pointer capture.
