@@ -19,6 +19,12 @@
 								   aria-label="Genstandens navn" />
 				</Template>
 			</RadzenDataGridColumn>
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Billede">
+				<Template Context="item">
+					<ImagePicker MediaId="@item.MediaId"
+								 MediaIdChanged="@(mediaId => UpdateItemAsync(item with { MediaId = mediaId }))" />
+				</Template>
+			</RadzenDataGridColumn>
 
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
 				<Template Context="item">
