@@ -1,0 +1,78 @@
+/* ─── Page ─── */
+.offer-selection-page {
+  position: relative; /* for the BackLink in the corner */
+}
+
+/* ─── The offers: four pieces of paper, like the hierarchy's layers ─── */
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+  max-width: 46rem;
+  margin: 2rem auto 0;
+}
+
+/* The link. The filter draws a white paper edge around the torn shape, then a shadow */
+.offer-note {
+  display: block;
+  text-decoration: none;
+  transform: rotate(var(--tilt, 0deg));
+  filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.35));
+  transition: transform 0.1s;
+}
+
+  .offer-note:active {
+    transform: rotate(var(--tilt, 0deg)) scale(0.97);
+  }
+
+  .offer-note:focus-visible {
+    outline: none;
+  }
+
+    .offer-note:focus-visible .sticker {
+      outline: 4px solid #1b1b1b;
+      outline-offset: 3px;
+    }
+
+/* The coloured paper. Colour and torn edge come from @code (inline style) */
+.offer-paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 13rem;
+  padding: 2rem 1rem 1.5rem;
+}
+
+/* The white sticker with the name, same as the hierarchy's labels */
+.sticker {
+  padding: 0.35rem 1.1rem;
+  border-radius: 2px;
+  background: white;
+  color: var(--primary, #1b1b1b); /* text colour from the theme (API) */
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(var(--sticker-tilt, 0deg));
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* An optional picture for the offer, uploaded in the CMS (the tile's MediaId) */
+.offer-art {
+  max-width: 70%;
+  max-height: 6rem;
+  object-fit: contain;
+}
+
+/* ─── Otto (RadzenCard and RadzenImage, so ::deep) ─── */
+.offer-selection-page ::deep .offer-selection-bubble {
+  width: 100%;
+  max-height: none;
+}
+
+.offer-selection-page ::deep .offer-selection-otto {
+  max-width: 28rem;
+}

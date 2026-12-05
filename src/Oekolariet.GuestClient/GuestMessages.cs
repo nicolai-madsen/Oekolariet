@@ -7,4 +7,6 @@ public static class GuestMessages
     public const string Loading = "Henter …";
 
     public const string Back = "← Tilbage";
+
+    public const string OfferNotFound = "Det tilbud findes ikke.";
 }

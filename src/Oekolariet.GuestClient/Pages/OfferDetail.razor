@@ -1,0 +1,217 @@
+@page "/tilbud/{OfferKey}"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+
+@* US11: one offer. The offer gives the banner and the picture, each child tile is a box (Title + Body).
+   The "-otto" child is this page's own Otto, not a box. *@
+
+<PageTitle>@(_offer?.Title ?? "RessourceCenter Vejles tilbud")</PageTitle>
+
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+else if (_version is null)
+{
+    <p>@GuestMessages.Loading</p>
+}
+else
+{
+    <main class="page-bg offer-detail-page" style="@Exhibition.PageStyle(_version.Theme)">
+        @* Back to the offer selection, not the front page *@
+        <BackLink Path="/tilbud" />
+
+        @if (_offer is null)
+        {
+            @* Unknown key in the URL, e.g. an old link to an offer the editor has removed *@
+            <RadzenStack AlignItems="AlignItems.Center" class="page-layout">
+                <RadzenCard class="otto-bubble">
+                    <p class="bubble-text">@GuestMessages.OfferNotFound</p>
+                </RadzenCard>
+                <RadzenImage Path="@OttoImage" AlternateText="@_guide?.Title" class="otto-img" />
+            </RadzenStack>
+        }
+        else
+        {
+            <RadzenStack AlignItems="AlignItems.Center">
+                <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                    @_offer.Title
+                </RadzenText>
+            </RadzenStack>
+
+            <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
+
+                @* Left: the offer on its own coloured paper *@
+                <RadzenColumn Size="12" SizeMD="7">
+                    <article class="offer-sheet">
+                        <div class="offer-paper"
+                             style="background-color: @ColorFor(_offer); clip-path: @TornEdgeFor(_offer);">
+
+                            @* The frame always keeps its place. Until a picture is uploaded, it shows the name. *@
+                            <figure class="offer-photo">
+                                @if (_offer.MediaId is { } imageId)
+                                {
+                                    <img src="@Exhibition.MediaUrl(imageId)" alt="@_offer.Title" />
+                                }
+                                else
+                                {
+                                    <span class="sticker">@_offer.Title</span>
+                                }
+                            </figure>
+
+                            @* One box per child tile: "Hvad kan du opleve?", "Vidste du?" ...
+                               The notes take turns: white, field colour, white ... *@
+                            @for (var i = 0; i < _boxes.Count; i++)
+                            {
+                                var box = _boxes[i];
+
+                                <section class="offer-box">
+                                    <h2 class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? -2 : 2)deg;">
+                                        @box.Title
+                                    </h2>
+
+                                    @* Plain text, not HTML: line breaks from the CMS are kept by CSS (white-space: pre-line) *@
+                                    <div class="box-note @(i % 2 == 1 ? "field" : "")">
+                                        @if (!string.IsNullOrWhiteSpace(box.Body))
+                                        {
+                                            <p>@box.Body</p>
+                                        }
+                                        @if (box.MediaId is { } boxImageId)
+                                        {
+                                            <img src="@Exhibition.MediaUrl(boxImageId)" alt="" />
+                                        }
+                                    </div>
+                                </section>
+                            }
+                        </div>
+                    </article>
+                </RadzenColumn>
+
+                @* Right: this offer's Otto and his bubble (Otto is always visible, FURPS) *@
+                <RadzenColumn Size="12" SizeMD="5">
+                    <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+                        <RadzenCard class="otto-bubble offer-detail-bubble">
+                            <p class="bubble-text">@_otto?.Body</p>
+                        </RadzenCard>
+
+                        <RadzenImage Path="@OttoImage"
+                                     AlternateText="@_guide?.Title"
+                                     class="otto-img offer-detail-otto" />
+                    </RadzenStack>
+                </RadzenColumn>
+            </RadzenRow>
+        }
+    </main>
+}
+
+@code {
+    // From the URL: /tilbud/offer-lab → "offer-lab"
+    [Parameter]
+    public string OfferKey { get; set; } = string.Empty;
+
+    // Keys from the seed data. The code finds tiles by Key (same as Hierarchy.razor)
+    private const string AreaKey = "offer";
+    private const string IntroKey = "offer-intro";
+    private const string TipKey = "offer-tip";     // the shared Otto, used when an offer has no "-otto" child
+    private const string GuideKey = "guide";
+    private const string OttoSuffix = "-otto";     // an offer's own Otto: "offer-lab" + "-otto"
+
+    // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage)
+    private const string DefaultOttoImage = "images/otto-walk.png";
+
+    // Design only: must match OfferSelection.razor, so the offer has the same colour on both pages
+    private const string DefaultColor = "#4F7A33";
+    private static readonly Dictionary<string, string> OfferColors = new()
+    {
+        ["offer-bridge"] = "#5F8A9E",
+        ["offer-lab"] = "#8BAA3A",
+        ["offer-escape"] = "#A8956A",
+        ["offer-shop"] = "#A86A4C",
+    };
+
+    private ActiveVersionDto? _version;
+    private string? _error;
+
+    private TileDto? _guide;            // the exhibition's Otto: name and default picture
+    private TileDto? _otto;             // Otto on this page: the offer's own, or the shared one
+    private TileDto? _offer;            // the chosen offer, null = unknown key
+    private List<TileDto> _boxes = [];  // its children except Otto: "Hvad kan du opleve?", "Vidste du?" ...
+
+    // Runs once: fetches the version
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _version = await Exhibition.GetActiveVersionAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+    }
+
+    // Runs every time the URL changes. If Blazor reuses this component for another offer
+    // (e.g. the browser's back/forward between two offers), OnInitializedAsync does NOT run again, but this does.
+    protected override void OnParametersSet()
+    {
+        if (_version is null)
+        {
+            return;
+        }
+
+        // Only a child of "offer" counts as an offer (not Otto's texts)
+        _offer = _version.Tiles.FirstOrDefault(t =>
+            t.Key == OfferKey && t.ParentKey == AreaKey && t.Key != IntroKey && t.Key != TipKey);
+
+        if (_offer is null)
+        {
+            _otto = _version.Tiles.FirstOrDefault(t => t.Key == TipKey);
+            _boxes = [];
+            return;
+        }
+
+        // This offer's own Otto ("offer-lab-otto"). If it has none, the shared one ("offer-tip")
+        var ottoKey = _offer.Key + OttoSuffix;
+        _otto = _version.Tiles.FirstOrDefault(t => t.Key == ottoKey)
+            ?? _version.Tiles.FirstOrDefault(t => t.Key == TipKey);
+
+        // The offer's other children become the boxes, in the editor's order (Otto is not a box)
+        _boxes = _version.Tiles
+            .Where(t => t.ParentKey == _offer.Key && t.Key != ottoKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    private static string ColorFor(TileDto offer) =>
+        OfferColors.GetValueOrDefault(offer.Key, DefaultColor);
+
+    // Same torn edge as on the selection page, because the seed is the same key
+    private static string TornEdgeFor(TileDto offer)
+    {
+        var random = new Random(offer.Key.Sum(c => c));
+        var points = new List<string>();
+
+        for (var x = 0; x <= 100; x += 4)
+        {
+            points.Add($"{x}% {random.Next(0, 11)}px");
+        }
+
+        points.Add("100% 100%");
+        points.Add("0% 100%");
+
+        return $"polygon({string.Join(", ", points)})";
+    }
+
+    // 1. This page's Otto picture (the "-otto" tile, or "offer-tip")  2. the guide's picture  3. the app's default
+    private string OttoImage =>
+        (_otto?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+}
