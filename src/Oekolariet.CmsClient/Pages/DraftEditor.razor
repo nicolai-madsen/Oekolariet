@@ -60,28 +60,29 @@
 			<h2>Velkomst</h2>
 			<p class="hint">Otto Odders velkomst på gæsteskærmens forside.</p>
 
-			@foreach (var contentPage in _draft.Pages.OrderBy(p => p.Order))
+			@if (_draft.Pages.OrderBy(page => page.Order).FirstOrDefault() is { } welcomePage)
 			{
 				<RadzenStack Gap="0.5rem" Style="max-width: 40rem;">
-					<RadzenLabel Text="Overskrift" Component="@($"title-{contentPage.Id}")" />
-					<RadzenTextBox	Name="@($"title-{contentPage.Id}")"
-									Value="@contentPage.Title"
-									Change="@(title => UpdatePage(contentPage with { Title = title }))" />
+					<RadzenLabel Text="Overskrift" Component="@($"title-{welcomePage.Id}")" />
+					<RadzenTextBox Name="@($"title-{welcomePage.Id}")"
+								   Value="@welcomePage.Title"
+								   Disabled="@_busy"
+								   Change="@(title => UpdatePage(welcomePage with { Title = title }))" />
 
-					<RadzenLabel Text="Tekst" Component="@($"body-{contentPage.Id}")" />
-					<RadzenTextArea Name="@($"body-{contentPage.Id}")"
-									Value="@contentPage.Body"
+					<RadzenLabel Text="Tekst" Component="@($"body-{welcomePage.Id}")" />
+					<RadzenTextArea Name="@($"body-{welcomePage.Id}")"
+									Value="@welcomePage.Body"
 									Rows="3"
-									Change="@(body => UpdatePage(contentPage with { Body = body }))" />
+									Disabled="@_busy"
+									Change="@(body => UpdatePage(welcomePage with { Body = body }))" />
 				</RadzenStack>
 			}
 		</section>
 
 		@if (_draft.Game is SortingEditorGameDto sortingGame)
 		{
-			@* The editor never changes the Game itself (immutable record), it raises GameChanged with a new copy.
-			    We then update _draft here (in-memory only, until "Gem kladde" is clicked). This is called One-way dataflow. *@
 			<SortingItemsEditor Game="@sortingGame"
+								Disabled="@_busy"
 								GameChanged="@(game => _draft = _draft with { Game = game })" />
 		}
 	}

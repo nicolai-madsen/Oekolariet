@@ -3,46 +3,51 @@
 
 <section>
 	<h2>Quizzens indstillinger</h2>
-	<RadzenStack Gap="0.5rem" Style="max-width: 40rem;">
-		<RadzenLabel Text="Titel" Component="gameTitle"/>
-		<RadzenTextBox	Name="gametitle"
-						Value="@Game.Title"
-						Change="@(title => GameChanged.InvokeAsync(Game with { Title = title }))" />
 
-		<RadzenLabel Text="Intro-tekst" Component="gameIntro"/>
+	<RadzenStack Gap="0.5rem" Style="max-width: 40rem;">
+		<RadzenLabel Text="Titel" Component="gameTitle" />
+		<RadzenTextBox Name="gameTitle"
+					   Value="@Game.Title"
+					   Disabled="@Disabled"
+					   Change="@(title => GameChanged.InvokeAsync(Game with { Title = title }))" />
+
+		<RadzenLabel Text="Intro-tekst" Component="gameIntro" />
 		<RadzenTextArea Name="gameIntro"
 						Value="@Game.Intro"
 						Rows="3"
-						Change="@(intro => GameChanged.InvokeAsync(Game with { Intro = intro }))"/>
+						Disabled="@Disabled"
+						Change="@(intro => GameChanged.InvokeAsync(Game with { Intro = intro }))" />
 
-		<RadzenLabel Text="Spilletid (sekunder)" Component="gameDuration"/>
-		<RadzenNumeric	TValue="int"
-						Name="gameDuration"
-						Value="@Game.DurationSeconds"
-						Min="10"
-						Change="@((int seconds) => GameChanged.InvokeAsync(Game with { DurationSeconds = seconds }))"/>
+		<RadzenLabel Text="Spilletid (sekunder)" Component="gameDuration" />
+		<RadzenNumeric TValue="int"
+					   Name="gameDuration"
+					   Value="@Game.DurationSeconds"
+					   Min="10"
+					   Max="600"
+					   Disabled="@Disabled"
+					   Change="@((int seconds) => GameChanged.InvokeAsync(Game with { DurationSeconds = seconds }))" />
 	</RadzenStack>
 
 	<h2>Genstande i sorteringsquizzen</h2>
+
 	<RadzenButton Text="Tilføj genstand"
 				  Icon="add"
-				  Disabled="@(Game.Categories.Count == 0)"
+				  Disabled="@(Disabled || Game.Categories.Count == 0)"
 				  Click="@AddItemAsync" />
 
 	<RadzenDataGrid TItem="EditorItemDto"
 					Data="@Game.Items"
 					EmptyText="Der er ingen genstande i denne kladde endnu.">
 		<Columns>
-			<!-- "ITEM" -->
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Genstand">
 				<Template Context="item">
 					<RadzenTextBox Value="@item.Name"
+								   Disabled="@Disabled"
 								   Change="@(name => UpdateItemAsync(item with { Name = name }))"
 								   aria-label="Genstandens navn" />
 				</Template>
 			</RadzenDataGridColumn>
 
-			<!-- "CORRECT CATEGORY" -->
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
 				<Template Context="item">
 					<RadzenDropDown TValue="Guid"
@@ -50,27 +55,28 @@
 									TextProperty="@nameof(CategoryDto.Name)"
 									ValueProperty="@nameof(CategoryDto.Id)"
 									Value="@item.CorrectCategoryId"
+									Disabled="@Disabled"
 									ValueChanged="@(id => UpdateItemAsync(item with { CorrectCategoryId = id }))"
 									aria-label="Korrekt kategori" />
 				</Template>
 			</RadzenDataGridColumn>
 
-			<!-- "EXPLANATION" -->
-			<RadzenDataGridColumn Title="Efter-svar forklaring (valgfri)">
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Efter-svar forklaring (valgfri)">
 				<Template Context="item">
-					<RadzenTextArea	Value="@item.Explanation"
+					<RadzenTextArea Value="@item.Explanation"
 									Rows="2"
+									Disabled="@Disabled"
 									Change="@(explanation => UpdateItemAsync(item with { Explanation = NullIfBlank(explanation) }))"
-									aria-label="Foklaring til gæsten"/>
+									aria-label="Forklaring til gæsten" />
 				</Template>
 			</RadzenDataGridColumn>
 
-			<!-- "ACTION" -->
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Handling">
 				<Template Context="item">
 					<RadzenButton Text="Fjern fra kladde"
 								  Icon="delete"
 								  ButtonStyle="ButtonStyle.Danger"
+								  Disabled="@Disabled"
 								  Click="@(() => RemoveItemAsync(item.Id))" />
 				</Template>
 			</RadzenDataGridColumn>
@@ -84,6 +90,8 @@
 
 	[Parameter]
 	public EventCallback<SortingEditorGameDto> GameChanged { get; set; }
+	[Parameter]
+	public bool Disabled { get; set; }
 
 	private Task UpdateItemAsync(EditorItemDto updatedItem)
 	{
