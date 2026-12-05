@@ -41,24 +41,52 @@ public sealed class GameTests
     }
 
     [Theory]
-    [InlineData(true, 10)]
-    [InlineData(false, 0)]
+    [InlineData(true, 10, 0)]
+    [InlineData(false, 0, 2)]
     public void SubmitAnswer_BeforeDeadline_ReturnsResultAndAwardsPoints(
-    bool selectsCorrectCategory, int expectedScore)
+     bool selectsCorrectCategory,
+     int expectedScore,
+     int expectedPenaltySeconds)
     {
         var startedAt = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
-        var game = Game.Start(Guid.NewGuid(), Guid.NewGuid(), 1, "odder",
+        var game = Game.Start(
+            Guid.NewGuid(), Guid.NewGuid(), 1, "odder",
             startedAt, TimeSpan.FromSeconds(30));
 
         var plasticId = Guid.NewGuid();
         var paperId = Guid.NewGuid();
         var item = new SortingItem(Guid.NewGuid(), "Plastflaske", null, plasticId, null);
         var selectedCategoryId = selectsCorrectCategory ? plasticId : paperId;
+        var originalDeadline = game.EndsAt;
 
         var isCorrect = game.SubmitAnswer(item, selectedCategoryId, startedAt.AddSeconds(5));
 
         Assert.Equal(selectsCorrectCategory, isCorrect);
         Assert.Equal(expectedScore, game.Score);
+        Assert.Equal(originalDeadline.AddSeconds(-expectedPenaltySeconds), game.EndsAt);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void SubmitAnswer_WhenPenaltyUsesRemainingTime_ExpiresAtAnswerTime(
+    int remainingSeconds)
+    {
+        var startedAt = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var game = Game.Start(
+            Guid.NewGuid(), Guid.NewGuid(), 1, "odder",
+            startedAt, TimeSpan.FromSeconds(30));
+
+        var plasticId = Guid.NewGuid();
+        var wrongCategoryId = Guid.NewGuid();
+        var item = new SortingItem(Guid.NewGuid(), "Plastflaske", null, plasticId, null);
+        var answeredAt = game.EndsAt.AddSeconds(-remainingSeconds);
+
+        var isCorrect = game.SubmitAnswer(item, wrongCategoryId, answeredAt);
+
+        Assert.False(isCorrect);
+        Assert.Equal(answeredAt, game.EndsAt);
+        Assert.True(game.HasExpired(answeredAt));
     }
 
     [Fact]
