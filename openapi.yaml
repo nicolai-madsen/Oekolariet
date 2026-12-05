@@ -768,7 +768,7 @@ components:
 
     AnswerResultDto:
       type: object
-      required: [isCorrect, correctCategoryId, answeredCount, totalCount, isGameCompleted]
+      required: [isCorrect, correctCategoryId, answeredCount, totalCount, isGameCompleted, endsAtUtc]
       properties:
         isCorrect: { type: boolean }
         correctCategoryId: { type: string, format: uuid }
@@ -776,6 +776,10 @@ components:
         answeredCount: { type: integer, minimum: 0, examples: [4] }
         totalCount: { type: integer, minimum: 1, examples: [10] }
         isGameCompleted: { type: boolean }
+        endsAtUtc:
+          type: string
+          format: date-time
+          description: Updated game end time after any time penalty.
 
     GameResultDto:
       type: object

@@ -37,6 +37,41 @@ public sealed class StartGameApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
+    public async Task StartGame_WithSeededQuiz_AllItemAndBinImagesCanBeFetched()
+    {
+        using var response = await fixture.Client.PostAsJsonAsync(
+            "/api/v1/games", new StartGameRequest(SeedIds.Exhibition, "odder"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var game = Assert.IsType<SortingGameDto>(
+            await response.Content.ReadFromJsonAsync<GameDto>());
+
+        Assert.NotEmpty(game.Items);
+
+        var categoryNames = game.Categories
+            .Select(category => category.Name)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(new[] { "Metal", "Pap", "Plast" }, categoryNames);
+
+        // Fetch the images through the same anonymous endpoint used by the guest client.
+        var mediaIds = game.Items.Select(item => item.MediaId)
+            .Concat(game.Categories.Select(category => category.MediaId));
+
+        foreach (var mediaId in mediaIds)
+        {
+            Assert.True(mediaId.HasValue);
+
+            using var image = await fixture.Client.GetAsync($"/api/v1/media/{mediaId}");
+
+            Assert.Equal(HttpStatusCode.OK, image.StatusCode);
+            Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);
+            Assert.NotEmpty(await image.Content.ReadAsByteArrayAsync());
+        }
+    }
+
+    [Fact]
     public async Task StartGame_WithUnknownExhibition_ReturnsNotFound() // Attempt to start a game for an exhibition that does not exist.
     {
         var request = new

@@ -47,6 +47,12 @@
 								   aria-label="Genstandens navn" />
 				</Template>
 			</RadzenDataGridColumn>
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Billede">
+				<Template Context="item">
+					<ImagePicker MediaId="@item.MediaId"
+								 MediaIdChanged="@(mediaId => UpdateItemAsync(item with { MediaId = mediaId }))" />
+				</Template>
+			</RadzenDataGridColumn>
 
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
 				<Template Context="item">
@@ -111,7 +117,7 @@
 			CorrectCategoryId: Game.Categories[0].Id,
 			Explanation: null);
 
-		var items = Game.Items.Append(newItem).ToList();
+		var items = Game.Items.Prepend(newItem).ToList(); // Add the new item to the beginning of the list
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
 

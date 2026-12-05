@@ -3,7 +3,6 @@ using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Shared.Games;
 
-
 namespace Oekolariet.Application.Games;
 
 public sealed class SubmitAnswerHandler(
@@ -23,8 +22,8 @@ public sealed class SubmitAnswerHandler(
 
         // Use the version the guest started with, even if a newer one has been published.
         var version = await versions.GetByIdAsync(game.VersionId, ct)
-    ?? throw new InvalidOperationException(
-        ApplicationErrorMessages.GameVersionMissing(game.VersionId));
+            ?? throw new InvalidOperationException(
+                ApplicationErrorMessages.GameVersionMissing(game.VersionId));
 
         var content = version.Content.Game;
         var item = content.Items.FirstOrDefault(i => i.Id == itemId)
@@ -32,14 +31,10 @@ public sealed class SubmitAnswerHandler(
 
         content.EnsureCategoryExists(categoryId);
 
-        bool isCorrect;
-
         var answeredAtUtc = clock.GetUtcNow().UtcDateTime;
+        var isCorrect = game.SubmitAnswer(item, categoryId, answeredAtUtc); // Submit the answer and apply any time penalty for a wrong answer.
 
-
-        isCorrect = game.SubmitAnswer(item, categoryId, answeredAtUtc);
-
-
+        // Check the deadline after SubmitAnswer has applied any time penalty.
         var answeredCount = game.Answers.Count;
         var totalCount = content.Items.Count;
         var isGameCompleted = answeredCount == totalCount || game.HasExpired(answeredAtUtc);
@@ -49,7 +44,7 @@ public sealed class SubmitAnswerHandler(
             game.Complete(answeredAtUtc);
         }
 
-        // Save the final answer and completion time in the same transaction.
+        // Save the answer, updated deadline and any completion time together.
         await unitOfWork.SaveChangesAsync(ct);
 
         return new AnswerResultDto(
@@ -58,6 +53,7 @@ public sealed class SubmitAnswerHandler(
             Explanation: item.Explanation,
             AnsweredCount: answeredCount,
             TotalCount: totalCount,
-            IsGameCompleted: isGameCompleted);
+            IsGameCompleted: isGameCompleted,
+            EndsAtUtc: game.EndsAt);
     }
 }

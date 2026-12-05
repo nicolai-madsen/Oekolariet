@@ -1,0 +1,18 @@
+/* CSS for QuizCountdown component */
+.quiz-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  color: #233d30;
+  background: #fffaf0;
+  border: 1px solid #c9c4b5;
+  border-radius: 2rem;
+  font-size: 1rem;
+}
+
+  .quiz-clock strong {
+    min-width: 3.5rem;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
