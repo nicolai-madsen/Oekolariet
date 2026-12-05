@@ -7,4 +7,8 @@ public static class GuestMessages
     public const string Loading = "Henter …";
 
     public const string Back = "← Tilbage";
+
+    public const string NoMaterials = "Der er ingen materialer endnu. Kom snart igen!";
+
+    public const string NoSteps = "Rejsen for dette materiale kommer snart.";
 }

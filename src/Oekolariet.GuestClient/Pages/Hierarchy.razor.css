@@ -101,21 +101,6 @@
   max-height: none;
 }
 
-.bubble-title {
-  margin: 0 0 0.5rem;
-  font-size: 1.8rem;
-  color: var(--primary, #1b1b1b); /* text colour from the theme (API) */
-}
-
-/* An optional picture for the step, uploaded in the CMS (the tile's MediaId) */
-.bubble-image {
-  display: block;
-  max-width: 100%;
-  max-height: 12rem;
-  margin: 1rem auto 0;
-  border-radius: 0.5rem;
-}
-
 .hierarchy-page ::deep .hierarchy-otto {
   max-width: 28rem;
 }
