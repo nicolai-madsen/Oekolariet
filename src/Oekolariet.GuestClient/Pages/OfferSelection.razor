@@ -1,10 +1,7 @@
 @page "/tilbud"
 @using Oekolariet.Shared.Exhibitions
 @inject ExhibitionClient Exhibition
-
-@* US11: the overview page. The guest chooses an offer, Otto explains. Same look as the hierarchy page. *@
-
-<PageTitle>RessourceCenter Vejles tilbud</PageTitle>
+<PageTitle>@Title</PageTitle>
 
 @if (_error is not null)
 {
@@ -16,14 +13,16 @@ else if (_version is null)
 }
 else
 {
-    @* page-bg, page-banner, page-layout, otto-bubble and otto-img are shared from app.css *@
     <main class="page-bg offer-selection-page" style="@Exhibition.PageStyle(_version.Theme)">
         <BackLink />
-        <RadzenStack AlignItems="AlignItems.Center">
-            <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
-                @_area?.Title
-            </RadzenText>
-        </RadzenStack>
+        @if (Title is { } title)
+        {
+            <RadzenStack AlignItems="AlignItems.Center">
+                <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                    @title
+                </RadzenText>
+            </RadzenStack>
+        }
 
         <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
 
@@ -39,9 +38,14 @@ else
                            style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;">
                             <div class="offer-paper"
                                  style="background-color: @ColorFor(offer); clip-path: @TornEdgeFor(offer);">
-                                <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
-                                    @offer.Title
-                                </span>
+
+                                @* No title = no sticker (an empty white sticker looks broken) *@
+                                @if (!string.IsNullOrWhiteSpace(offer.Title))
+                                {
+                                    <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
+                                        @offer.Title
+                                    </span>
+                                }
 
                                 @if (offer.MediaId is { } imageId)
                                 {
@@ -56,9 +60,14 @@ else
             @* Right: Otto and his speech bubble *@
             <RadzenColumn Size="12" SizeMD="5">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
-                    <RadzenCard class="otto-bubble offer-selection-bubble">
-                        <p class="bubble-text">@_intro?.Body</p>
-                    </RadzenCard>
+
+                    @* No text = no bubble. Otto himself is always visible (below, outside the if) *@
+                    @if (OttoText is { } text)
+                    {
+                        <RadzenCard class="otto-bubble offer-selection-bubble">
+                            <p class="bubble-text">@text</p>
+                        </RadzenCard>
+                    }
 
                     <RadzenImage Path="@OttoImage"
                                  AlternateText="@_guide?.Title"
@@ -70,17 +79,14 @@ else
 }
 
 @code {
-    // Keys from the seed data. The code finds tiles by Key (same as Hierarchy.razor)
-    private const string AreaKey = "offer";
-    private const string IntroKey = "offer-intro";
-    private const string TipKey = "offer-tip";
-    private const string GuideKey = "guide";
+    private const string AreaKey = "offer";        // the front-page tile, its children are the offers
+    private const string IntroKey = "offer-intro"; // Ottos text on this page
+    private const string TipKey = "offer-tip";   
+    private const string GuideKey = "guide";       // the exhibition's guide: name and default picture
 
-    // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage)
     private const string DefaultOttoImage = "images/otto-walk.png";
 
     // Design only: each offer's paper colour, found by Key (earthy colours, like the hierarchy).
-    // Must match OfferDetail.razor, so the offer has the same colour on both pages.
     private const string DefaultColor = "#4F7A33";
     private static readonly Dictionary<string, string> OfferColors = new()
     {
@@ -93,10 +99,10 @@ else
     private ActiveVersionDto? _version;
     private string? _error;
 
-    private TileDto? _area;             // the front-page tile "offer" (the page title)
-    private TileDto? _intro;            // Otto's text
-    private TileDto? _guide;            // Otto's name and default picture
-    private List<TileDto> _offers = []; // Læringsbroen, Laboratoriet ... sorted by Order
+    private TileDto? _area;           
+    private TileDto? _intro;            
+    private TileDto? _guide;            
+    private List<TileDto> _offers = []; 
 
     protected override async Task OnInitializedAsync()
     {
@@ -127,11 +133,18 @@ else
             .ToList();
     }
 
+    // The area's title, or null = no banner.
+    private string? Title =>
+        _area?.Title is { } title && !string.IsNullOrWhiteSpace(title) ? title : null;
+
+    // Otto's intro text, or null = no bubble.
+    private string? OttoText =>
+        _intro?.Body is { } body && !string.IsNullOrWhiteSpace(body) ? body : null;
+
     private static string ColorFor(TileDto offer) =>
         OfferColors.GetValueOrDefault(offer.Key, DefaultColor);
 
-    // A torn top edge, like the hierarchy's paper layers: a zigzag polygon with random dips.
-    // The seed comes from the key, so an offer always gets the same edge (no flicker on re-render).
+
     private static string TornEdgeFor(TileDto offer)
     {
         var random = new Random(offer.Key.Sum(c => c));
