@@ -6,6 +6,8 @@ namespace Oekolariet.Domain.Aggregates.Games;
 public sealed class Game
 {
     private const int PointsPerCorrectAnswer = 10;
+    private const int WrongAnswerPenaltySeconds = 2;
+
     private readonly List<GameAnswer> _answers = [];
 
     public Guid Id { get; private set; }
@@ -103,6 +105,12 @@ public sealed class Game
         if (isCorrect)
         {
             Score += PointsPerCorrectAnswer;
+        }
+        else
+        {
+            // If the penalty uses up the remaining time, the round expires immediately.
+            var reducedDeadline = EndsAt.AddSeconds(-WrongAnswerPenaltySeconds);
+            EndsAt = reducedDeadline > answeredAtUtc ? reducedDeadline : answeredAtUtc;
         }
 
         return isCorrect;

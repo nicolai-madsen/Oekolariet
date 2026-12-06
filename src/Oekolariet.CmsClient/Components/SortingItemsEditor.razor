@@ -2,10 +2,37 @@
 @using Oekolariet.Shared.Games
 
 <section>
+	<h2>Quizzens indstillinger</h2>
+
+	<RadzenStack Gap="0.5rem" Style="max-width: 40rem;">
+		<RadzenLabel Text="Titel" Component="gameTitle" />
+		<RadzenTextBox Name="gameTitle"
+					   Value="@Game.Title"
+					   Disabled="@Disabled"
+					   Change="@(title => GameChanged.InvokeAsync(Game with { Title = title }))" />
+
+		<RadzenLabel Text="Intro-tekst" Component="gameIntro" />
+		<RadzenTextArea Name="gameIntro"
+						Value="@Game.Intro"
+						Rows="3"
+						Disabled="@Disabled"
+						Change="@(intro => GameChanged.InvokeAsync(Game with { Intro = intro }))" />
+
+		<RadzenLabel Text="Spilletid (sekunder)" Component="gameDuration" />
+		<RadzenNumeric TValue="int"
+					   Name="gameDuration"
+					   Value="@Game.DurationSeconds"
+					   Min="10"
+					   Max="600"
+					   Disabled="@Disabled"
+					   Change="@((int seconds) => GameChanged.InvokeAsync(Game with { DurationSeconds = seconds }))" />
+	</RadzenStack>
+
 	<h2>Genstande i sorteringsquizzen</h2>
+
 	<RadzenButton Text="Tilføj genstand"
 				  Icon="add"
-				  Disabled="@(Game.Categories.Count == 0)"
+				  Disabled="@(Disabled || Game.Categories.Count == 0)"
 				  Click="@AddItemAsync" />
 
 	<RadzenDataGrid TItem="EditorItemDto"
@@ -15,8 +42,15 @@
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Genstand">
 				<Template Context="item">
 					<RadzenTextBox Value="@item.Name"
+								   Disabled="@Disabled"
 								   Change="@(name => UpdateItemAsync(item with { Name = name }))"
 								   aria-label="Genstandens navn" />
+				</Template>
+			</RadzenDataGridColumn>
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Billede">
+				<Template Context="item">
+					<ImagePicker MediaId="@item.MediaId"
+								 MediaIdChanged="@(mediaId => UpdateItemAsync(item with { MediaId = mediaId }))" />
 				</Template>
 			</RadzenDataGridColumn>
 
@@ -27,15 +61,28 @@
 									TextProperty="@nameof(CategoryDto.Name)"
 									ValueProperty="@nameof(CategoryDto.Id)"
 									Value="@item.CorrectCategoryId"
+									Disabled="@Disabled"
 									ValueChanged="@(id => UpdateItemAsync(item with { CorrectCategoryId = id }))"
 									aria-label="Korrekt kategori" />
 				</Template>
 			</RadzenDataGridColumn>
+
+			<RadzenDataGridColumn TItem="EditorItemDto" Title="Efter-svar forklaring (valgfri)">
+				<Template Context="item">
+					<RadzenTextArea Value="@item.Explanation"
+									Rows="2"
+									Disabled="@Disabled"
+									Change="@(explanation => UpdateItemAsync(item with { Explanation = NullIfBlank(explanation) }))"
+									aria-label="Forklaring til gæsten" />
+				</Template>
+			</RadzenDataGridColumn>
+
 			<RadzenDataGridColumn TItem="EditorItemDto" Title="Handling">
 				<Template Context="item">
 					<RadzenButton Text="Fjern fra kladde"
 								  Icon="delete"
 								  ButtonStyle="ButtonStyle.Danger"
+								  Disabled="@Disabled"
 								  Click="@(() => RemoveItemAsync(item.Id))" />
 				</Template>
 			</RadzenDataGridColumn>
@@ -49,6 +96,8 @@
 
 	[Parameter]
 	public EventCallback<SortingEditorGameDto> GameChanged { get; set; }
+	[Parameter]
+	public bool Disabled { get; set; }
 
 	private Task UpdateItemAsync(EditorItemDto updatedItem)
 	{
@@ -68,7 +117,7 @@
 			CorrectCategoryId: Game.Categories[0].Id,
 			Explanation: null);
 
-		var items = Game.Items.Append(newItem).ToList();
+		var items = Game.Items.Prepend(newItem).ToList(); // Add the new item to the beginning of the list
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
 
@@ -77,4 +126,9 @@
 		var items = Game.Items.Where(item => item.Id != itemId).ToList();
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
+
+	// If Explanation is left empty, no talking bubble. If someone then enters "", that's (with strings) also null, but that will then give an empty talking bubble.
+	// This just normalizes an empty string "" to be null, so that problem gets solved.
+	private static string? NullIfBlank(string? text) =>
+		string.IsNullOrWhiteSpace(text) ? null : text;
 }

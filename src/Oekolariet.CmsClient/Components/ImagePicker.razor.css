@@ -1,0 +1,20 @@
+/* Wraps the hidden input and the label, so the input can sit inside it */
+.image-picker {
+  position: relative;
+  width: fit-content;
+}
+
+  /* Shows a clear focus ring on the button when the hidden input has keyboard focus */
+  .image-picker:focus-within label {
+    outline: 2px solid var(--rz-primary-darker);
+    outline-offset: 2px;
+  }
+
+  /* InputFile is a child component, so scoped CSS needs ::deep to reach its input */
+  .image-picker ::deep .file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }

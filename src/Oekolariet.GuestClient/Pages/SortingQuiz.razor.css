@@ -1,0 +1,33 @@
+
+.sorting-bin {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 10rem;
+  min-height: 7rem;
+  display: grid;
+  place-items: end center;
+}
+
+  .sorting-bin ::deep .sorting-bin-image {
+    display: block;
+    width: 100%;
+    height: clamp(7rem, 18vw, 11rem);
+    object-fit: contain;
+    object-position: center bottom;
+    pointer-events: none;
+  }
+.quiz-page {
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+  .quiz-page ::deep .quiz-content {
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .quiz-page ::deep .quiz-bins {
+    width: min(100%, 38rem);
+  }

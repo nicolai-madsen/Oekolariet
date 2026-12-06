@@ -22,12 +22,21 @@ internal static class DevelopmentSeeder
         var now = DateTime.UtcNow;
         var exhibition = Exhibition.Create(SeedIds.Exhibition, "Økolariet", now);
 
+        var cardboardBin = SeedImageLoader.Load("Images/Bins/PapAffaldsspand.png", now); // Load the seed image for the cardboard bin from embedded resources and create a MediaFile object
+        var plasticBin = SeedImageLoader.Load("Images/Bins/PlastAffaldsspand.png", now);
+        var metalBin = SeedImageLoader.Load("Images/Bins/Metalaffaldsspand.png", now);
+
+        db.MediaFiles.AddRange(cardboardBin, plasticBin, metalBin);
+
         Category[] categories =
-[
-            new(Guid.NewGuid(), "Pap", MediaId: null),
-            new(Guid.NewGuid(), "Plast", MediaId: null),
-            new(Guid.NewGuid(), "Metal", MediaId: null)
-];
+        [
+            new(Guid.NewGuid(), "Pap", MediaId: cardboardBin.Id),
+    new(Guid.NewGuid(), "Plast", MediaId: plasticBin.Id),
+    new(Guid.NewGuid(), "Metal", MediaId: metalBin.Id)
+        ];
+
+        var (sortingItems, sortingImages) = SortingItemSeed.Load(categories, now); // Load sorting items and their associated images from the JSON catalog
+        db.MediaFiles.AddRange(sortingImages);
 
         var content = new ExhibitionContent(
             new Theme("#2E7D32", "#A5D6A7", "K2D", LogoMediaId: null, BackgroundMediaId: null),
@@ -119,7 +128,7 @@ internal static class DevelopmentSeeder
                 Intro: "Træk tingene over i den rigtige spand",
                 DurationSeconds: 30,
                 Categories: categories,
-                Items: SortingItemSeed.Load(categories)));
+                                Items: sortingItems));
 
 
         // Går gennem domænet, så seed-data overholder samme regler som rigtige data.
