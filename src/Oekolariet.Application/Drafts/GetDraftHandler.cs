@@ -7,13 +7,13 @@ namespace Oekolariet.Application.Drafts;
 // It uses the IDraftRepository to fetch the draft and maps it to a DraftDto for returning to the caller.
 public sealed class GetDraftHandler(IDraftRepository drafts)
 {
-    public async Task<DraftDto> HandleAsync(Guid exhibitionId, CancellationToken ct)
+    public async Task<DraftWithVersionDto> HandleAsync(Guid exhibitionId, CancellationToken ct)
     {
         var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct);
         if (draft is null)
         {
             throw new NotFoundException("Kladde", exhibitionId);
         }
-        return draft.ToDto(); // From DraftMappings.
+        return draft.ToResult(); // From DraftMappings.
     }
 }

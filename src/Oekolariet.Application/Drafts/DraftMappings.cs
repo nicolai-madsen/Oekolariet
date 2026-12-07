@@ -26,6 +26,9 @@ internal static class DraftMappings
             draft.Content.Tiles.ToDtos(), // From ContentMappings
             draft.Content.Game.ToEditorDto());
 
+    // DTO for the body & RowVersion for the ETag header.
+    public static DraftWithVersionDto ToResult(this Draft draft) => new(draft.ToDto(), draft.RowVersion);
+
     // Editor version WITH CorrectCategoryId + Explanation, used for editing the game in the draft.
     // Deliberately named ToEditorDto to try and avoid confusion with the regular ToDto mapping for games, which is for the guest.
     private static SortingEditorGameDto ToEditorDto(this SortingGame game) =>

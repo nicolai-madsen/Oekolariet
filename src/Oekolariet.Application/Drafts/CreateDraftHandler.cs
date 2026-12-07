@@ -14,7 +14,7 @@ public sealed class CreateDraftHandler(
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
-    public async Task<DraftDto> HandleAsync(Guid exhibitionId, string userEmail, CancellationToken ct)
+    public async Task<DraftWithVersionDto> HandleAsync(Guid exhibitionId, string userEmail, CancellationToken ct)
     {
         // Find the exhibition (archived counts as deleted)
         var exhibition = await exhibitions.GetByIdAsync(exhibitionId, ct);
@@ -47,6 +47,6 @@ public sealed class CreateDraftHandler(
         drafts.Add(draft);
         await unitOfWork.SaveChangesAsync(ct);
 
-        return draft.ToDto();
+        return draft.ToResult();
     }
 }

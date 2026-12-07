@@ -17,6 +17,14 @@ internal sealed class DraftRepository(OekolarietDbContext db) : IDraftRepository
         db.Drafts.Add(draft);
     }
 
+    // Tells EF Core which version the client saw. EF then generates:
+    // UPDATE ___ WHERE ExhibitionId = @id AND RowVersion = @expected
+    // PURELY FOR CONCURRENCY, NOT TO BE CONFUSED WITH DRAFT VERSIONS (ActiveVersion etc.)
+    public void SetExpectedRowVersion(Draft draft, byte[] expectedRowVersion)
+    {
+        db.Entry(draft).Property(d => d.RowVersion).OriginalValue = expectedRowVersion;
+    }
+
     public void Remove(Draft draft)
     {
         db.Drafts.Remove(draft);
