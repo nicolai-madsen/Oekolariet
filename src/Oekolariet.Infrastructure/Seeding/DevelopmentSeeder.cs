@@ -121,7 +121,7 @@ internal static class DevelopmentSeeder
                 Body: "FAKTAPLADSHOLDER – indsæt godkendt fakta", MediaId: null),
 
             // Escaperummet
-            new Tile("offer-escape", ParentKey: "ofer", Order: 3, "Escaperummet", Body: null, MediaId: null),
+            new Tile("offer-escape", ParentKey: "offer", Order: 3, "Escaperummet", Body: null, MediaId: null),
             new Tile("offer-escape-otto", ParentKey: "offer-escape", Order: 0, "Otto anbefaler",
                 Body: "PLADSHOLDER – Ottos anbefaling leveres af Økolariet/RCV.", MediaId: null),
             new Tile("offer-escape-about", ParentKey: "offer-escape", Order: 1, "Hvad kan du opleve?",
