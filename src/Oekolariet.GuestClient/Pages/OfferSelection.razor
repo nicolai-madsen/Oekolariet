@@ -31,7 +31,7 @@ else
                 @if (_offers.Count == 0)
                 {
                     @* No offers configured yet: say so, instead of an empty grid *@
-                    <p class="box-note">@GuestMessages.NoExhibitions</p>
+                    <p class="box-note">@GuestMessages.NoOffers</p>
                 }
                 else
                 {
@@ -44,7 +44,7 @@ else
                                class="offer-note"
                                style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;">
                                 <div class="offer-paper"
-                                     style="background-color: @ColorFor(offer); clip-path: @TornEdgeFor(offer);">
+                                     style="background-color: @OfferPresentation.ColorFor(offer); clip-path: @OfferPresentation.TornEdgeFor(offer);">
 
                                     @* No title = no sticker (an empty white sticker looks broken) *@
                                     @if (!string.IsNullOrWhiteSpace(offer.Title))
@@ -94,16 +94,6 @@ else
 
     private const string DefaultOttoImage = "images/otto-walk.png";
 
-    // Design only: each offer's paper colour, found by Key (earthy colours, like the hierarchy).
-    private const string DefaultColor = "#4F7A33";
-    private static readonly Dictionary<string, string> OfferColors = new()
-    {
-        ["offer-bridge"] = "#5F8A9E",
-        ["offer-lab"] = "#8BAA3A",
-        ["offer-escape"] = "#A8956A",
-        ["offer-shop"] = "#A86A4C",
-    };
-
     private ActiveVersionDto? _version;
     private string? _error;
 
@@ -148,25 +138,6 @@ else
     // Otto's intro text, or null = no bubble.
     private string? OttoText =>
         _intro?.Body is { } body && !string.IsNullOrWhiteSpace(body) ? body : null;
-
-    private static string ColorFor(TileDto offer) =>
-        OfferColors.GetValueOrDefault(offer.Key, DefaultColor);
-
-    private static string TornEdgeFor(TileDto offer)
-    {
-        var random = new Random(offer.Key.Sum(c => c));
-        var points = new List<string>();
-
-        for (var x = 0; x <= 100; x += 4)
-        {
-            points.Add($"{x}% {random.Next(0, 11)}px");
-        }
-
-        points.Add("100% 100%");
-        points.Add("0% 100%");
-
-        return $"polygon({string.Join(", ", points)})";
-    }
 
     // 1. This page's own picture (the intro tile)  2. the guide's picture  3. the app's default
     private string OttoImage =>

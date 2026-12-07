@@ -45,7 +45,7 @@ else
                 <RadzenColumn Size="12" SizeMD="7">
                     <article class="offer-sheet">
                         <div class="offer-paper"
-                             style="background-color: @ColorFor(_offer); clip-path: @TornEdgeFor(_offer);">
+                             style="background-color: @OfferPresentation.ColorFor(_offer); clip-path: @OfferPresentation.TornEdgeFor(_offer);">
 
                             @* The frame always keeps its place *@
                             <figure class="offer-photo">
@@ -137,15 +137,6 @@ else
     // Backup picture, only used when no picture is uploaded in the CMS
     private const string DefaultOttoImage = "images/otto-walk.png";
 
-    private const string DefaultColor = "#4F7A33";
-    private static readonly Dictionary<string, string> OfferColors = new()
-    {
-        ["offer-bridge"] = "#5F8A9E",
-        ["offer-lab"] = "#8BAA3A",
-        ["offer-escape"] = "#A8956A",
-        ["offer-shop"] = "#A86A4C",
-    };
-
     private ActiveVersionDto? _version;
     private string? _error;
 
@@ -211,26 +202,6 @@ else
 
     private string? OttoText =>
         _otto?.Body is { } body && !string.IsNullOrWhiteSpace(body) ? body : null;
-
-    private static string ColorFor(TileDto offer) =>
-        OfferColors.GetValueOrDefault(offer.Key, DefaultColor);
-
-    // Same torn edge as on the selection page, because the seed is the same key
-    private static string TornEdgeFor(TileDto offer)
-    {
-        var random = new Random(offer.Key.Sum(c => c));
-        var points = new List<string>();
-
-        for (var x = 0; x <= 100; x += 4)
-        {
-            points.Add($"{x}% {random.Next(0, 11)}px");
-        }
-
-        points.Add("100% 100%");
-        points.Add("0% 100%");
-
-        return $"polygon({string.Join(", ", points)})";
-    }
 
     private string OttoImage =>
         (_otto?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
