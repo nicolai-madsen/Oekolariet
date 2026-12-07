@@ -26,7 +26,13 @@ public sealed class SubmitAnswerHandler(
                 ApplicationErrorMessages.GameVersionMissing(game.VersionId));
 
         var content = version.Content.Game;
-        var item = content.Items.FirstOrDefault(i => i.Id == itemId)
+
+        // Only items selected in this version can be answered and count towards completion.
+        var selectedItems = content.Items
+            .Where(item => item.IsSelectedForQuiz)
+            .ToList();
+
+        var item = selectedItems.FirstOrDefault(item => item.Id == itemId)
             ?? throw new NotFoundException("Genstand", itemId);
 
         content.EnsureCategoryExists(categoryId);
@@ -36,7 +42,7 @@ public sealed class SubmitAnswerHandler(
 
         // Check the deadline after SubmitAnswer has applied any time penalty.
         var answeredCount = game.Answers.Count;
-        var totalCount = content.Items.Count;
+        var totalCount = selectedItems.Count;
         var isGameCompleted = answeredCount == totalCount || game.HasExpired(answeredAtUtc);
 
         if (isGameCompleted)
