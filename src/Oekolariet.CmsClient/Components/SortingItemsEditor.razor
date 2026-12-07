@@ -69,12 +69,16 @@
 
 				<div class="catalog-image @(item.IsSelectedForQuiz ? "" : "catalog-image-inactive")">
 					<ImagePicker MediaId="@item.MediaId"
+								 Disabled="@Disabled"
+								 UploadStateChanged="@UploadStateChanged"
 								 MediaIdChanged="@(id => UpdateItemAsync(item.Id, current => current with { MediaId = id }))" />
 				</div>
 
 				@if (item.MediaId is null)
 				{
-					<div class="rz-text-danger" role="status">Vælg et billede til genstanden.</div>
+					<div class="rz-text-danger" role="status">
+						Vælg et billede til genstanden.
+					</div>
 				}
 
 				<div class="catalog-selection">
@@ -83,7 +87,9 @@
 									Value="@item.IsSelectedForQuiz"
 									Disabled="@Disabled"
 									Change="@((bool selected) => SetQuizSelectionAsync(item.Id, selected))" />
-					<RadzenLabel Text="Med i quizzen" Component="@($"selected-{item.Id}")" />
+
+					<RadzenLabel Text="Med i quizzen"
+								 Component="@($"selected-{item.Id}")" />
 				</div>
 
 				<div class="catalog-fields">
@@ -95,10 +101,13 @@
 
 					@if (string.IsNullOrWhiteSpace(item.Name))
 					{
-						<div class="rz-text-danger" role="status">Skriv et navn på genstanden.</div>
+						<div class="rz-text-danger" role="status">
+							Skriv et navn på genstanden.
+						</div>
 					}
 
-					<RadzenLabel Text="Korrekt kategori" Component="@($"category-{item.Id}")" />
+					<RadzenLabel Text="Korrekt kategori"
+								 Component="@($"category-{item.Id}")" />
 					<RadzenDropDown TValue="Guid"
 									Name="@($"category-{item.Id}")"
 									Data="@Game.Categories"
@@ -108,7 +117,8 @@
 									Disabled="@Disabled"
 									ValueChanged="@(id => UpdateItemAsync(item.Id, current => current with { CorrectCategoryId = id }))" />
 
-					<RadzenLabel Text="Forklaring til gæsten (valgfri)" Component="@($"explanation-{item.Id}")" />
+					<RadzenLabel Text="Forklaring til gæsten (valgfri)"
+								 Component="@($"explanation-{item.Id}")" />
 					<RadzenTextArea Name="@($"explanation-{item.Id}")"
 									Value="@item.Explanation"
 									Rows="2"
@@ -145,20 +155,11 @@
 	[Parameter]
 	public bool Disabled { get; set; }
 
+	[Parameter]
+	public EventCallback<bool> UploadStateChanged { get; set; }
+
 	private EditorItemDto? newItem;
 	private ElementReference catalogHeading;
-
-	private async Task SetQuizSelectionAsync(Guid itemId, bool selected)
-	{
-		// Existing cards move when their selection changes. Keep focus at the catalog.
-		// The new-item form stays in place, so it can keep its focus.
-		if (newItem?.Id != itemId)
-		{
-			await catalogHeading.FocusAsync();
-		}
-
-		await UpdateItemAsync(itemId, item => item with { IsSelectedForQuiz = selected });
-	}
 
 	private IEnumerable<EditorItemDto> ItemsForDisplay()
 	{
@@ -175,6 +176,18 @@
 		{
 			yield return item;
 		}
+	}
+
+	private async Task SetQuizSelectionAsync(Guid itemId, bool selected)
+	{
+		// Existing cards move when their selection changes. Keep focus at the catalog.
+		// The new-item form stays in place, so it can keep its focus.
+		if (newItem?.Id != itemId)
+		{
+			await catalogHeading.FocusAsync();
+		}
+
+		await UpdateItemAsync(itemId, current => current with { IsSelectedForQuiz = selected });
 	}
 
 	private void StartNewItem()
@@ -207,6 +220,7 @@
 
 		var items = Game.Items.Prepend(newItem).ToList(); // Add the new item to the beginning of the list
 		newItem = null;
+
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
 
