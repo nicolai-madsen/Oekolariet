@@ -5,4 +5,8 @@ public sealed record EditorItemDto(
     string Name,
     Guid? MediaId,
     Guid CorrectCategoryId,
-    string? Explanation);
+    string? Explanation)
+{
+    // Older clients may omit this field when saving a draft.
+    public bool IsSelectedForQuiz { get; init; } = true;
+}

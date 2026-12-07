@@ -49,6 +49,10 @@ public sealed record SortingItem(
     Guid CorrectCategoryId,
     string? Explanation)
 {
+    // Older drafts and published versions have no selection flag.
+    // Their items stay selected when the content is loaded.
+    public bool IsSelectedForQuiz { get; init; } = true;
+
     public bool IsCorrectlySortedInto(Guid selectedCategoryId)
     {
         return selectedCategoryId == CorrectCategoryId;
