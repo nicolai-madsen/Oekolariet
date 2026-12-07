@@ -70,7 +70,28 @@ internal static class DevelopmentSeeder
             new Tile("hierarchy-intro", ParentKey: "hierarchy", Order: 0, "Velkommen",
                 Body: "Ikke alt affald er lige godt. Tryk på et trin og find ud af hvorfor!", MediaId: null),
 
-            // Otto on the overview page
+            // Otto's welcome on the material journey page
+            new Tile("journey-intro", ParentKey: "journey", Order: 0, "Velkommen",
+                Body: "Vælg et materiale. Så viser jeg dig, hvad der sker med det.", MediaId: null),
+
+            // A material on the journey page
+            new Tile("journey-aluminium", ParentKey: "journey", Order: 1, "Aluminium",
+                Body: "Kom med! Vi følger en tom dåse hele vejen.", MediaId: null),
+
+            // The steps of the aluminium journey (Body = what Otto says)
+            new Tile("journey-aluminium-1", ParentKey: "journey-aluminium", Order: 1, "Indsamling",
+                Body: "Først bliver de tomme dåser samlet ind.", MediaId: null),
+            new Tile("journey-aluminium-2", ParentKey: "journey-aluminium", Order: 2, "Sortering",
+                Body: "Maskiner sorterer aluminium fra de andre materialer.", MediaId: null),
+            new Tile("journey-aluminium-3", ParentKey: "journey-aluminium", Order: 3, "Rensning",
+                Body: "Dåserne bliver renset, så metallet er rent.", MediaId: null),
+            new Tile("journey-aluminium-4", ParentKey: "journey-aluminium", Order: 4, "Neddeling",
+                Body: "Metallet bliver delt i små stykker.", MediaId: null),
+            new Tile("journey-aluminium-5", ParentKey: "journey-aluminium", Order: 5, "Smeltning",
+                Body: "Varmt, varmere, varmest! Nu smelter metallet.", MediaId: null),
+            new Tile("journey-aluminium-6", ParentKey: "journey-aluminium", Order: 6, "Nyt produkt",
+                Body: "Tadaa! Metallet bliver til nye ting, måske en ny dåse.", MediaId: null),
+                            // Otto on the overview page
             new Tile("offer-intro", ParentKey: "offer", Order: 0, "Otto siger:",
                 Body: "På RessourceCenter Vejle kan du opleve, undersøge og lære mere om affald, ressourcer, genbrug og genanvendelse.",
                 MediaId: null),
