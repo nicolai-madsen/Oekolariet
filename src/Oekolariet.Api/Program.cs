@@ -28,6 +28,7 @@ builder.Services.AddScoped<ReplaceDraftHandler>();
 builder.Services.AddScoped<CreateDraftHandler>();
 builder.Services.AddScoped<GetDraftHandler>();
 builder.Services.AddScoped<PublishDraftHandler>();
+builder.Services.AddScoped<DiscardDraftHandler>();
 
 // Game services
 builder.Services.AddScoped<StartGameHandler>();

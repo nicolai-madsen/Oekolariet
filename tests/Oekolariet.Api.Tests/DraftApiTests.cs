@@ -292,6 +292,96 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Equal(1, result.AnsweredCount);
         Assert.Equal(1, result.TotalCount);
         Assert.True(result.IsGameCompleted);
+
+    [Fact]
+    public async Task DiscardDraft_WithDraft_ReturnsNoContent_AndRemovesDraft()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        using var response = await fixture.EditorClient.DeleteAsync(path);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        using var draftResponse = await fixture.EditorClient.GetAsync(path);
+        Assert.Equal(HttpStatusCode.NotFound, draftResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_WithoutDraft_ReturnsNotFound()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+
+        using var response = await fixture.EditorClient.DeleteAsync($"/api/v1/exhibitions/{exhibitionId}/draft");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_WithoutLogin_ReturnsUnauthorized()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+
+        using var response = await fixture.Client.DeleteAsync($"/api/v1/exhibitions/{exhibitionId}/draft");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_ThenCreateDraft_ReturnsCreated()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var firstCreate = await fixture.EditorClient.PostAsync(path, content: null);
+        Assert.Equal(HttpStatusCode.Created, firstCreate.StatusCode);
+
+        using var discard = await fixture.EditorClient.DeleteAsync(path);
+        Assert.Equal(HttpStatusCode.NoContent, discard.StatusCode);
+
+        using var secondCreate = await fixture.EditorClient.PostAsync(path, content: null);
+
+        Assert.Equal(HttpStatusCode.Created, secondCreate.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_KeepsActiveVersion()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var draftPath = await CreatePlayableDraftAsync(exhibitionId);
+
+        using var publishResponse = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+        var published = await publishResponse.Content.ReadFromJsonAsync<VersionSummaryDto>();
+        Assert.NotNull(published);
+
+        using var createResponse = await fixture.EditorClient.PostAsync(draftPath, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        using var discardResponse = await fixture.EditorClient.DeleteAsync(draftPath);
+        Assert.Equal(HttpStatusCode.NoContent, discardResponse.StatusCode);
+
+        var active = await fixture.Client.GetFromJsonAsync<ActiveVersionDto>($"/api/v1/exhibitions/{exhibitionId}/active-version");
+        Assert.Equal(published.VersionId, active!.VersionId);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_TwiceAtTheSameTime_ReturnsOneNoContentAndOneNotFound()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var responses = await Task.WhenAll(
+            fixture.EditorClient.DeleteAsync(path),
+            fixture.EditorClient.DeleteAsync(path));
+
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.NoContent);
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.NotFound);
     }
 }
 
