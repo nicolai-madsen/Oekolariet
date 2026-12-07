@@ -24,6 +24,10 @@ internal static class DraftEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapDelete("/", DiscardDraftAsync)
+            .WithName("DiscardDraft")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         // Deliberate action endpoint, becuase publishing a draft is a state transition, not a resource creation or update.
         group.MapPost("/publish", PublishDraftAsync)
             .WithName("PublishDraft")
@@ -71,6 +75,15 @@ internal static class DraftEndpoints
         var dto = await handler.HandleAsync(exhibitionId, request, userEmail, ct);
 
         return TypedResults.Ok(dto);
+    }
+
+    private static async Task<NoContent> DiscardDraftAsync(
+        Guid exhibitionId,
+        DiscardDraftHandler handler,
+        CancellationToken ct)
+    {
+        await handler.HandleAsync(exhibitionId, ct);
+        return TypedResults.NoContent();
     }
 
     private static async Task<Created<VersionSummaryDto>> PublishDraftAsync(

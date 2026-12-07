@@ -206,5 +206,59 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         using var draftResponse = await fixture.EditorClient.GetAsync(draftPath);
         Assert.Equal(HttpStatusCode.OK, draftResponse.StatusCode);
     }
+
+    [Fact]
+    public async Task DiscardDraft_WithDraft_ReturnsNoContent_AndRemovesDraft()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        using var response = await fixture.EditorClient.DeleteAsync(path);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        using var draftResponse = await fixture.EditorClient.GetAsync(path);
+        Assert.Equal(HttpStatusCode.NotFound, draftResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_WithoutDraft_ReturnsNotFound()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+
+        using var response = await fixture.EditorClient.DeleteAsync($"/api/v1/exhibitions/{exhibitionId}/draft");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_WithoutLogin_ReturnsUnauthorized()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+
+        using var response = await fixture.Client.DeleteAsync($"/api/v1/exhibitions/{exhibitionId}/draft");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DiscardDraft_ThenCreateDraft_ReturnsCreated()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var firstCreate = await fixture.EditorClient.PostAsync(path, content: null);
+        Assert.Equal(HttpStatusCode.Created, firstCreate.StatusCode);
+
+        using var discard = await fixture.EditorClient.DeleteAsync(path);
+        Assert.Equal(HttpStatusCode.NoContent, discard.StatusCode);
+
+        using var secondCreate = await fixture.EditorClient.PostAsync(path, content: null);
+
+        Assert.Equal(HttpStatusCode.Created, secondCreate.StatusCode);
+    }
 }
 
