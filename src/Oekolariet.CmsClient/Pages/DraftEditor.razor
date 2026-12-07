@@ -1,38 +1,55 @@
 @page "/exhibitions/{ExhibitionId:guid}/draft"
+@page "/exhibitions/{ExhibitionId:guid}/draft/{Section}"
 
 @using System.Net
+@using Oekolariet.CmsClient.Components
 @using Oekolariet.CmsClient.Services
 @using Oekolariet.Shared.Drafts
 @using Oekolariet.Shared.Exhibitions
+
 @inject AuthClient Auth
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject DraftClient Drafts
-@using Oekolariet.CmsClient.Components
 
-<PageTitle>Kladde</PageTitle>
+<PageTitle>@DraftPageTitle</PageTitle>
 
 <div class="draft-editor">
 	<header class="editor-header">
 		<div>
-			<h1>Kladde</h1>
+			<h1>@DraftPageTitle</h1>
+
 			@if (_draft is not null)
 			{
-				<p class="meta">Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy</p>
+				<p class="meta">
+					Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy
+				</p>
 			}
 		</div>
 
 		@if (_draft is not null)
 		{
 			<div class="actions">
-				<RadzenButton Text="Gem kladde" Icon="save" Click="@SaveAsync" Disabled="@_busy" />
-				<RadzenButton Text="Udgiv" Icon="publish" ButtonStyle="ButtonStyle.Success" Click="@PublishAsync" Disabled="@_busy" />
+				<RadzenButton Text="Gem kladde"
+							  Icon="save"
+							  Click="@SaveAsync"
+							  Disabled="@_busy" />
+
+				<RadzenButton Text="Udgiv"
+							  Icon="publish"
+							  ButtonStyle="ButtonStyle.Success"
+							  Click="@PublishAsync"
+							  Disabled="@_busy" />
 			</div>
 		}
 	</header>
+
 	@if (_message is not null)
 	{
-		<RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false" >
+		<RadzenAlert AlertStyle="AlertStyle.Info"
+					 Variant="Variant.Flat"
+					 Shade="Shade.Lighter"
+					 AllowClose="false">
 			@_message
 		</RadzenAlert>
 	}
@@ -43,7 +60,10 @@
 	}
 	else if (_error is not null)
 	{
-		<RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+		<RadzenAlert AlertStyle="AlertStyle.Danger"
+					 Variant="Variant.Flat"
+					 Shade="Shade.Lighter"
+					 AllowClose="false">
 			@_error
 		</RadzenAlert>
 	}
@@ -51,8 +71,21 @@
 	{
 		<section>
 			<p>Der er ingen kladde for denne udstilling endnu.</p>
-			<RadzenButton Text="Opret kladde" Icon="add" Click="@CreateDraftAsync" disabled="@_creating"/>
+
+			<RadzenButton Text="Opret kladde"
+						  Icon="add"
+						  Click="@CreateDraftAsync"
+						  Disabled="@_creating" />
 		</section>
+	}
+	else if (IsQuizPage)
+	{
+		@if (_draft.Game is SortingEditorGameDto sortingGame)
+		{
+			<SortingItemsEditor Game="@sortingGame"
+								Disabled="@_busy"
+								GameChanged="@(game => _draft = _draft with { Game = game })" />
+		}
 	}
 	else
 	{
@@ -78,13 +111,6 @@
 				</RadzenStack>
 			}
 		</section>
-
-		@if (_draft.Game is SortingEditorGameDto sortingGame)
-		{
-			<SortingItemsEditor Game="@sortingGame"
-								Disabled="@_busy"
-								GameChanged="@(game => _draft = _draft with { Game = game })" />
-		}
 	}
 </div>
 
@@ -92,27 +118,43 @@
 	[Parameter] // Binds to the {ExhibitionId:guid} in the page route
 	public Guid ExhibitionId { get; set; }
 
-	private DraftDto? _draft;
+	[Parameter]
+	public string? Section { get; set; }
 
+	private Guid? _loadedExhibitionId;
+	private DraftDto? _draft;
 	private bool _loading = true;
 	private string? _error;
 
 	private bool _busy; // true while saving or publishing, so the user cant just spam click it
 	private string? _message; // For feedback to the editor (saved, published or if something failed)
-
 	private bool _creating;
+
+	private bool IsQuizPage =>
+		string.Equals(Section, "quiz", StringComparison.OrdinalIgnoreCase);
+
+	private string DraftPageTitle =>
+		IsQuizPage ? "Kladde – Quiz" : "Kladde – Forside";
 
 	// OnParametersSetAsync() is chosen over OnInitializedAsync().
 	// If you navigate to another draft for another exhibition (only 1 draft pr. exhibition), Blazor will reuse the component.
-	// with OnParametersSetAsync() the method is read every time the parameters change, instead of just on the first load (OnInitializedAsync())
 	protected override async Task OnParametersSetAsync()
 	{
+		// Both menu links edit the same draft. Keep pending edits when switching sections.
+		if (_loadedExhibitionId == ExhibitionId)
+		{
+			return;
+		}
+
 		_loading = true;
 		_error = null;
+		_message = null;
+		_draft = null;
 
 		try
 		{
 			_draft = await Drafts.GetAsync(ExhibitionId);
+			_loadedExhibitionId = ExhibitionId;
 		}
 		catch (HttpRequestException ex)
 		{
@@ -134,6 +176,7 @@
 	{
 		_creating = true;
 		_error = null;
+		_message = null;
 
 		try
 		{
@@ -146,6 +189,7 @@
 				await LoginExpiredAsync();
 				return;
 			}
+
 			_error = "Kunne ikke oprette kladden.";
 		}
 		finally
@@ -156,7 +200,10 @@
 
 	private void UpdatePage(PageDto updatedPage)
 	{
-		if (_draft is null) return;
+		if (_draft is null)
+		{
+			return;
+		}
 
 		var pages = _draft.Pages
 			.Select(page => page.Id == updatedPage.Id ? updatedPage : page)
@@ -167,14 +214,17 @@
 
 	private async Task SaveAsync()
 	{
-		if (_draft is null) return;
+		if (_draft is null)
+		{
+			return;
+		}
 
 		_busy = true;
 		_message = null;
 
 		try
 		{
-			// The API returns the saved draft (new UpdatedAt/Updatedby), so we use that 
+			// The API returns the saved draft (new UpdatedAt/Updatedby), so we use that
 			_draft = await Drafts.ReplaceAsync(_draft);
 			_message = "Kladden er gemt.";
 		}
@@ -185,6 +235,7 @@
 				await LoginExpiredAsync();
 				return;
 			}
+
 			_message = "Kunne ikke gemme kladden.";
 		}
 		finally
@@ -195,7 +246,10 @@
 
 	private async Task PublishAsync()
 	{
-		if (_draft is null) return;
+		if (_draft is null)
+		{
+			return;
+		}
 
 		_busy = true;
 		_message = null;
@@ -218,6 +272,7 @@
 				await LoginExpiredAsync();
 				return;
 			}
+
 			_message = "Kunne ikke udgive kladden.";
 		}
 		finally
@@ -226,7 +281,8 @@
 		}
 	}
 
-	// The API said 401: the token is too old (8 hours) or missing. Log out and go to the login page
+	// The API said 401: the token is too old (8 hours) or missing.
+	// Log out, show a message, and send the editor back to the login page.
 	private async Task LoginExpiredAsync()
 	{
 		Auth.Logout();

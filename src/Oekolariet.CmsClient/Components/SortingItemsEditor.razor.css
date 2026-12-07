@@ -1,4 +1,10 @@
 /* CSS for SortingItemsEditor component */
+.catalog-description {
+  max-width: 65ch;
+  margin: 0.5rem 0 1rem;
+  line-height: 1.5;
+}
+
 .catalog-toolbar,
 .catalog-actions,
 .catalog-selection {
