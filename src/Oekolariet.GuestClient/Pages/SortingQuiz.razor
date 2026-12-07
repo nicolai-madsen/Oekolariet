@@ -59,8 +59,7 @@
 								disabled="@isBusy"
 								aria-pressed="@(isSelected ? "true" : "false")"
 								@onclick="() => SelectAvatar(avatar.Key)"
-								style="padding: 0.5rem; border-radius: 0.75rem; background: white;
-							border: 3px solid @(isSelected ? "#356344" : "#ccc");">
+								class="avatar-button">
 							<img src="@($"images/Avatars/{avatar.FileName}")"
 								 alt=""
 								 width="80"
