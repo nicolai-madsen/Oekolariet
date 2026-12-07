@@ -16,7 +16,7 @@ public sealed record SortingGame(
     {
         var errors = new List<string>();
 
-        if (Items.Count == 0)
+        if (!Items.Any(item => item.IsSelectedForQuiz))
         {
             errors.Add(DomainErrorMessages.GameHasNoItems);
         }
