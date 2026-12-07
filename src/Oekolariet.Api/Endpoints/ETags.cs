@@ -4,7 +4,7 @@ namespace Oekolariet.Api.Endpoints;
 internal static class ETags
 {
     public static string From(byte[] rowVersion) =>
-        $"\"{Convert.ToBase64String(rowVersion) }\"";
+        $"\"{Convert.ToBase64String(rowVersion)}\"";
 
     // Parses "AAAAAAAAB9E=" back to the 8 byte SQL server row version
     public static bool TryParse(string header, out byte[] rowVersion)
