@@ -280,5 +280,22 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         var active = await fixture.Client.GetFromJsonAsync<ActiveVersionDto>($"/api/v1/exhibitions/{exhibitionId}/active-version");
         Assert.Equal(published.VersionId, active!.VersionId);
     }
+
+    [Fact]
+    public async Task DiscardDraft_TwiceAtTheSameTime_ReturnsOneNoContentAndOneNotFound()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var responses = await Task.WhenAll(
+            fixture.EditorClient.DeleteAsync(path),
+            fixture.EditorClient.DeleteAsync(path));
+
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.NoContent);
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.NotFound);
+    }
 }
 

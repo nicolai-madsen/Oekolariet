@@ -1,16 +1,16 @@
-using Oekolariet.Application.Common;
 using Oekolariet.Application.Common.Errors;
 
 namespace Oekolariet.Application.Drafts;
 
-public sealed class DiscardDraftHandler(IDraftRepository drafts, IUnitOfWork unitOfWork)
+public sealed class DiscardDraftHandler(IDraftRepository drafts)
 {
     public async Task HandleAsync(Guid exhibitionId, CancellationToken ct)
     {
-        var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct)
-            ?? throw new NotFoundException("Kladde", exhibitionId);
+        var deletedRows = await drafts.DeleteByExhibitionIdAsync(exhibitionId, ct);
 
-        drafts.Remove(draft);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (deletedRows == 0)
+        {
+            throw new NotFoundException("Kladde", exhibitionId);
+        }
     }
 }
