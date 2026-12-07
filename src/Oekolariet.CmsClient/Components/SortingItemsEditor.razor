@@ -28,7 +28,16 @@
 					   Change="@((int seconds) => GameChanged.InvokeAsync(Game with { DurationSeconds = seconds }))" />
 	</RadzenStack>
 
-	<h2>Genstande i sorteringsquizzen</h2>
+	<h2 @ref="catalogHeading" tabindex="-1">
+		Katalog over genstande i sorteringsquizzen
+	</h2>
+
+	<p class="catalog-description">
+		Sæt flueben ved de genstande, der skal med i quizzen.
+		De valgte genstande vises øverst. Fjerner du et flueben, bliver
+		genstanden i kataloget og kan vælges igen.
+		Ændringen gælder for gæsterne, når du udgiver kladden.
+	</p>
 
 	<div class="catalog-toolbar">
 		<strong role="status">
@@ -73,7 +82,7 @@
 									Name="@($"selected-{item.Id}")"
 									Value="@item.IsSelectedForQuiz"
 									Disabled="@Disabled"
-									Change="@((bool selected) => UpdateItemAsync(item.Id, current => current with { IsSelectedForQuiz = selected }))" />
+									Change="@((bool selected) => SetQuizSelectionAsync(item.Id, selected))" />
 					<RadzenLabel Text="Med i quizzen" Component="@($"selected-{item.Id}")" />
 				</div>
 
@@ -137,6 +146,19 @@
 	public bool Disabled { get; set; }
 
 	private EditorItemDto? newItem;
+	private ElementReference catalogHeading;
+
+	private async Task SetQuizSelectionAsync(Guid itemId, bool selected)
+	{
+		// Existing cards move when their selection changes. Keep focus at the catalog.
+		// The new-item form stays in place, so it can keep its focus.
+		if (newItem?.Id != itemId)
+		{
+			await catalogHeading.FocusAsync();
+		}
+
+		await UpdateItemAsync(itemId, item => item with { IsSelectedForQuiz = selected });
+	}
 
 	private IEnumerable<EditorItemDto> ItemsForDisplay()
 	{
