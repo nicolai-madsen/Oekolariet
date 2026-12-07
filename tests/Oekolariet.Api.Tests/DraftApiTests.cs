@@ -260,5 +260,25 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.Created, secondCreate.StatusCode);
     }
+
+    [Fact]
+    public async Task DiscardDraft_KeepsActiveVersion()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var draftPath = await CreatePlayableDraftAsync(exhibitionId);
+
+        using var publishResponse = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+        var published = await publishResponse.Content.ReadFromJsonAsync<VersionSummaryDto>();
+        Assert.NotNull(published);
+
+        using var createResponse = await fixture.EditorClient.PostAsync(draftPath, content: null);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        using var discardResponse = await fixture.EditorClient.DeleteAsync(draftPath);
+        Assert.Equal(HttpStatusCode.NoContent, discardResponse.StatusCode);
+
+        var active = await fixture.Client.GetFromJsonAsync<ActiveVersionDto>($"/api/v1/exhibitions/{exhibitionId}/active-version");
+        Assert.Equal(published.VersionId, active!.VersionId);
+    }
 }
 
