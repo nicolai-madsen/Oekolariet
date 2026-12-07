@@ -3,18 +3,19 @@
 @inject ExhibitionClient Exhibition
 <PageTitle>@Title</PageTitle>
 
+<main class="page-bg offer-selection-page" style="@(_version is null ? null : Exhibition.PageStyle(_version.Theme))">
+    <BackLink />
 @if (_error is not null)
 {
-    <p class="error">@_error</p>
+    <p class="error page-message">@_error</p>
 }
 else if (_version is null)
 {
-    <p>@GuestMessages.Loading</p>
+    <p class="page-message">@GuestMessages.Loading</p>
 }
 else
 {
-    <main class="page-bg offer-selection-page" style="@Exhibition.PageStyle(_version.Theme)">
-        <BackLink />
+
         @if (Title is { } title)
         {
             <RadzenStack AlignItems="AlignItems.Center">
@@ -46,13 +47,9 @@ else
                                 <div class="offer-paper"
                                      style="background-color: @OfferPresentation.ColorFor(offer); clip-path: @OfferPresentation.TornEdgeFor(offer);">
 
-                                    @* No title = no sticker (an empty white sticker looks broken) *@
-                                    @if (!string.IsNullOrWhiteSpace(offer.Title))
-                                    {
-                                        <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
-                                            @offer.Title
-                                        </span>
-                                    }
+                                    <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
+                                        @(string.IsNullOrWhiteSpace(offer.Title) ? $"{GuestMessages.OfferFallbackTitle} {i + 1}" : offer.Title)
+                                    </span>
 
                                     @if (offer.MediaId is { } imageId)
                                     {
@@ -83,8 +80,8 @@ else
                 </RadzenStack>
             </RadzenColumn>
         </RadzenRow>
-    </main>
 }
+    </main>
 
 @code {
     private const string AreaKey = "offer";        // the front-page tile, its children are the offers

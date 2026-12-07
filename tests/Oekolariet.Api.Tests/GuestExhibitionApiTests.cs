@@ -116,6 +116,20 @@ public sealed class GuestExhibitionApiTests(ApiTestFixture fixture)
         Assert.Empty(duplicates);
     }
 
+    [Fact] //Will fail if the order of the offers changes in the seed data, change this test if needed 
+    public async Task GetActiveVersion_ForSeededExhibition_HasTheOffersUnderOfferInOrder()
+    {
+        var version = await GetActiveVersionAsync(SeedIds.Exhibition);
+
+        var offers = version.Tiles
+            .Where(t => t.ParentKey == "offer" && t.Key is not "offer-intro" and not "offer-tip")
+            .OrderBy(t => t.Order)
+            .Select(t => t.Key);
+
+        string[] expected = ["offer-bridge", "offer-lab", "offer-escape", "offer-shop"];
+        Assert.Equal(expected, offers);
+    }
+
     [Fact]
     public async Task GetActiveVersion_ForSeededExhibition_EveryParentKeyPointsToAnExistingTile()
     {

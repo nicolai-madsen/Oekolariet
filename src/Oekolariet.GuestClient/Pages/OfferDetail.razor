@@ -4,19 +4,19 @@
 
 <PageTitle>@_offer?.Title</PageTitle>
 
+<main class="page-bg offer-detail-page" style="@(_version is null ? null : Exhibition.PageStyle(_version.Theme))">
+    <BackLink Path="/tilbud" />
 @if (_error is not null)
 {
-    <p class="error">@_error</p>
+    <p class="error page-message">@_error</p>
 }
 else if (_version is null)
 {
-    <p>@GuestMessages.Loading</p>
+    <p class="page-message">@GuestMessages.Loading</p>
 }
 else
 {
-    <main class="page-bg offer-detail-page" style="@Exhibition.PageStyle(_version.Theme)">
-        @* Back to the offer selection, not the front page *@
-        <BackLink Path="/tilbud" />
+
 
         @if (_offer is null)
         {
@@ -118,8 +118,9 @@ else
                 </RadzenColumn>
             </RadzenRow>
         }
-    </main>
-}
+    }
+</main>
+
 
 @code {
     // From the URL: /tilbud/offer-lab → "offer-lab"

@@ -18,4 +18,6 @@ public static class GuestMessages
 
     public const string OfferNotFound = "Det tilbud findes ikke.";
 
+    public const string OfferFallbackTitle = "Tilbud";
+
 }
