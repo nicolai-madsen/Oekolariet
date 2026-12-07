@@ -1,0 +1,226 @@
+@page "/materialernes-rejse"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+
+<PageTitle>Materialernes rejse</PageTitle>
+
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+else if (_version is null)
+{
+    <p>@GuestMessages.Loading</p>
+}
+else
+{
+    @* page-bg, page-banner, page-layout, otto-bubble, bubble-text and otto-img are shared from app.css *@
+    <main class="page-bg journey-page" style="@Exhibition.PageStyle(_version.Theme)">
+        <BackLink />
+        <RadzenStack AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                @_area?.Title
+            </RadzenText>
+        </RadzenStack>
+
+        <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
+
+            @* Left: the materials and their steps *@
+            <RadzenColumn Size="12" SizeMD="7">
+                <RadzenStack Gap="1rem">
+                    @if (_materials.Count == 0)
+                    {
+                        <p>@GuestMessages.NoMaterials</p>
+                    }
+
+                    @foreach (var material in _materials)
+                    {
+                        <RadzenButton Text="@material.Title"
+                                      Size="ButtonSize.Large"
+                                      Click="@(() => SelectMaterial(material))" />
+                    }
+                    
+                    @if (_selectedMaterial is not null)
+                    {
+                        <RadzenStack Gap="0.5rem" class="journey-steps">
+                            @if (_steps.Count == 0)
+                            {
+                                <p>@GuestMessages.NoSteps</p>
+                            }
+
+                            @foreach (var step in _steps)
+                            {
+                                <RadzenButton Text="@($"{step.Order}. {step.Title}")"
+                                              ButtonStyle="@(step == _selectedStep ? ButtonStyle.Success : ButtonStyle.Light)"
+                                              Click="@(() => SelectStep(step))" />
+                            }
+                        </RadzenStack>
+                        <RadzenButton Text="@($"▶ Se filmen om {_selectedMaterial.Title}")"
+                                      Size="ButtonSize.Large"
+                                      Click="@OpenVideo" />
+                    }
+                </RadzenStack>
+            </RadzenColumn>
+
+            @* Right: Otto and his speech bubble *@
+            <RadzenColumn Size="12" SizeMD="5">
+                <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+                    <RadzenCard class="otto-bubble">
+                        @if (_selectedStep is not null)
+                        {
+                            <h2 class="bubble-title">@_selectedStep.Title</h2>
+                            <p class="bubble-text">@_selectedStep.Body</p>
+
+                            @if (_selectedStep.MediaId is Guid stepImageId)
+                            {
+                                <RadzenImage Path="@Exhibition.MediaUrl(stepImageId)" AlternateText="@_selectedStep.Title" class="bubble-image" />
+                            }
+                        }
+                        else if (_selectedMaterial is not null)
+                        {
+                            <h2 class="bubble-title">@_selectedMaterial.Title</h2>
+                            <p class="bubble-text">@_selectedMaterial.Body</p>
+                        }
+                        else
+                        {
+                            <p class="bubble-text">@_intro?.Body</p>
+                        }
+                    </RadzenCard>
+
+                    <RadzenImage Path="@OttoImage" AlternateText="@_guide?.Title" class="otto-img" />
+                </RadzenStack>
+            </RadzenColumn>
+        </RadzenRow>
+
+        @* Video popup for the chosen material *@
+        @if (_showVideo && _selectedMaterial is not null)
+        {
+            <div class="video-overlay" @onclick="CloseVideo">
+                <div class="video-popup" @onclick:stopPropagation="true">
+                    <h2>@_selectedMaterial.Title</h2>
+
+                    @if (_videoMissing)
+                    {
+                        <p>Video kommer snart</p>
+                    }
+                    else
+                    {
+                        <video src="@GetVideoUrl()" controls autoplay @onerror="OnVideoError"></video>
+                    }
+
+                    <RadzenButton Text="Luk" Click="@CloseVideo" />
+                </div>
+            </div>
+        }
+    </main>
+}
+
+@code {
+    // Keys from the seed data (DevelopmentSeeder). The code finds tiles by Key
+    private const string AreaKey = "journey";
+    private const string IntroKey = "journey-intro";
+    private const string GuideKey = "guide";
+
+    // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage).
+    private const string DefaultOttoImage = "images/otto-default.png";
+
+    private ActiveVersionDto? _version;
+    private string? _error;
+
+
+    private TileDto? _area;    // the front-page tile "journey"
+    private TileDto? _intro;   // Otto's welcome on this page
+    private TileDto? _guide;   // the exhibition's guide (Otto): name and default picture
+    private List<TileDto> _materials = [];  // aluminium, glass ... sorted by Order
+    private TileDto? _selectedMaterial;   // null = no material chosen yet
+    private List<TileDto> _steps = [];   // the steps of the chosen material, sorted by Order
+    private TileDto? _selectedStep;   // null = no step chosen yet
+    private bool _showVideo;     // true = the video popup is open
+    private bool _videoMissing;  // true = there is no video file for this material yet
+
+    // Loads the exhibition from the API and finds the tiles for this page
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _version = await Exhibition.GetActiveVersionAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        // Find the tiles we need by their Key
+        _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+        _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+
+        // The materials are the children of "journey", except Otto's welcome
+        _materials = _version.Tiles
+            .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+    
+    // Remembers which material the guest clicked, so Otto can talk about it
+    private void SelectMaterial(TileDto material)
+    {
+        _selectedMaterial = material;
+        _selectedStep = null;
+
+        if (_version is null)
+        {
+            return;
+        }
+
+        // The steps are the children of the chosen material
+        _steps = _version.Tiles
+            .Where(t => t.ParentKey == material.Key)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    // Remembers which step the guest clicked, so Otto can explain it
+    private void SelectStep(TileDto step)
+    {
+        _selectedStep = step;
+    }
+
+    // The video is a static file named after the material, e.g. videos/journey-aluminium.mp4
+    private string GetVideoUrl()
+    {
+        return $"videos/{_selectedMaterial?.Key}.mp4";
+    }
+
+    // Opens the video popup for the chosen material
+    private void OpenVideo()
+    {
+        _videoMissing = false;
+        _showVideo = true;
+    }
+
+    // Closes the video popup
+    private void CloseVideo()
+    {
+        _showVideo = false;
+    }
+
+    // The browser could not play the file (it does not exist yet), so show a message instead
+    private void OnVideoError()
+    {
+        _videoMissing = true;
+    }
+
+    // 1. This page's own picture (the intro tile)
+    // 2. Otherwise the guide's picture for the whole exhibition
+    // 3. Otherwise the default that ships with the app
+    private string OttoImage =>
+        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+}

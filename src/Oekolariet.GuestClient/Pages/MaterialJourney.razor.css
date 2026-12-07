@@ -1,0 +1,27 @@
+/* Dark background over the whole page while the video popup is open */
+.video-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+/* The white box with the video and the close button */
+.video-popup {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  width: min(90vw, 50rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+  .video-popup video {
+    width: 100%;
+    border-radius: 0.5rem;
+  }
