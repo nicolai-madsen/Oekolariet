@@ -19,14 +19,6 @@
 	@if (ShowingResult && game is not null)
 	{
 		<RadzenStack Gap="1rem" Style="max-width: 40rem; margin: 0 auto;">
-			@if (!string.IsNullOrWhiteSpace(feedback))
-			{
-				<div class="otto-speech" role="status" aria-atomic="true">
-					<strong>Otto Odder</strong>
-					<span>@feedback</span>
-				</div>
-			}
-
 			<QuizResult @key="game.GameId"
 						GameId="@game.GameId"
 						GuestNumber="@game.GuestNumber"
@@ -96,7 +88,7 @@
 								  Disabled="@(isBusy || selectedAvatarKey is null)" />
 				</RadzenStack>
 			}
-			else if (game is not null)
+			else if (game is not null && !showingFinalAnswer)
 			{
 				<QuizCountdown @key="game.GameId"
 							   EndsAtUtc="@game.EndsAtUtc"
@@ -105,7 +97,7 @@
 
 			@* Keep this element mounted between items. JavaScript attaches the drag handlers to it. *@
 			<div @ref="itemElement"
-				 hidden="@(currentItem is null)"
+				 hidden="@(currentItem is null || showingFinalAnswer)"
 				 style="width: fit-content; position: relative; z-index: 1; touch-action: none;">
 				<RadzenCard @key="currentItem?.Id"
 							data-drag-item="true"
@@ -151,7 +143,7 @@
 								@if (category.Id == game.Categories[0].Id)
 								{
 									<img class="otto-at-bin"
-										 src="images/otto-default.png"
+										 src="images/OttoOdderVedSkraldespand.png"
 										 alt=""
 										 draggable="false" />
 								}
@@ -206,6 +198,8 @@
 		new("pindsvin", "Pindsvin", "PindsvinAvatar.png")
 	];
 
+	private static readonly TimeSpan FinalAnswerDuration = TimeSpan.FromSeconds(2);
+
 	private string? selectedAvatarKey;
 	private ElementReference itemElement;
 	private IJSObjectReference? dragModule;
@@ -219,6 +213,7 @@
 	private bool isBusy;
 	private bool expiryPending;
 	private bool retryCompletion;
+	private bool showingFinalAnswer;
 	private bool disposed;
 
 	private bool ShowingResult => game is not null && currentItem is null;
@@ -303,6 +298,7 @@
 			game = sortingGame;
 			expiryPending = false;
 			retryCompletion = false;
+			showingFinalAnswer = false;
 
 			// Shuffle once per round so each item is shown at most once.
 			var items = sortingGame.Items.ToArray();
@@ -387,8 +383,19 @@
 
 			if (result.IsGameCompleted || remainingItems.Count == 0)
 			{
-				currentItem = null;
-				feedback += " Runden er slut.";
+				// The answer is already saved. Give the guest time to read Otto's
+				// final feedback at the bins before opening the highscore screen.
+				showingFinalAnswer = true;
+				expiryPending = false;
+				await InvokeAsync(StateHasChanged);
+				await Task.Delay(FinalAnswerDuration);
+
+				if (!disposed)
+				{
+					currentItem = null;
+					feedback = string.Empty;
+					showingFinalAnswer = false;
+				}
 			}
 			else
 			{
@@ -425,7 +432,7 @@
 
 	private async Task CompleteExpiredGameAsync()
 	{
-		if (disposed || game is null || currentItem is null)
+		if (disposed || game is null || currentItem is null || showingFinalAnswer)
 		{
 			return;
 		}
@@ -447,7 +454,7 @@
 			response.EnsureSuccessStatusCode();
 
 			currentItem = null;
-			feedback = "Tiden er gået. Runden er slut.";
+			feedback = string.Empty;
 		}
 		catch (HttpRequestException)
 		{
