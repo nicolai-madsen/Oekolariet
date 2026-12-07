@@ -27,5 +27,8 @@ internal sealed class DraftConfiguration : IEntityTypeConfiguration<Draft>
             .HasConversion(new ExhibitionContentJsonConverter())
             .HasColumnName("ContentJson")
             .IsRequired();
+
+        builder.Property(d => d.RowVersion)
+            .IsRowVersion();
     }
 }
