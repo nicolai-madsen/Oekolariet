@@ -1,6 +1,6 @@
 using Oekolariet.Shared.Exhibitions;
 
-namespace Oekolariet.GuestClient;
+namespace Oekolariet.GuestClient.Services;
 
 // Design only: how an offer looks (paper colour and torn edge).
 public static class OfferPresentation
