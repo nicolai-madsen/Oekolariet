@@ -60,32 +60,41 @@ else
                                 }
                             </figure>
 
-
-                            @for (var i = 0; i < _boxes.Count; i++)
+                            @if (_boxes.Count == 0)
                             {
-                                var box = _boxes[i];
-
+                                @* An offer without info boxes: a short note, not just an empty sheet *@
                                 <section class="offer-box">
-                                    @* No title = no sticker. The box's text (Body) is still shown below *@
-                                    @if (!string.IsNullOrWhiteSpace(box.Title))
-                                    {
-                                        <h2 class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? -2 : 2)deg;">
-                                            @box.Title
-                                        </h2>
-                                    }
-
-                                    @* Plain text, not HTML: line breaks from the CMS are kept by CSS (white-space: pre-line) *@
-                                    <div class="box-note @(i % 2 == 1 ? "field" : "")">
-                                        @if (!string.IsNullOrWhiteSpace(box.Body))
-                                        {
-                                            <p>@box.Body</p>
-                                        }
-                                        @if (box.MediaId is { } boxImageId)
-                                        {
-                                            <img src="@Exhibition.MediaUrl(boxImageId)" alt="" />
-                                        }
-                                    </div>
+                                    <div class="box-note"><p>@GuestMessages.OfferHasNoInfo</p></div>
                                 </section>
+                            }
+                            else
+                            {
+                                @for (var i = 0; i < _boxes.Count; i++)
+                                {
+                                    var box = _boxes[i];
+
+                                    <section class="offer-box">
+                                        @* No title = no sticker. The box's text (Body) is still shown below *@
+                                        @if (!string.IsNullOrWhiteSpace(box.Title))
+                                        {
+                                            <h2 class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? -2 : 2)deg;">
+                                                @box.Title
+                                            </h2>
+                                        }
+
+                                        @* Plain text, not HTML: line breaks from the CMS are kept by CSS (white-space: pre-line) *@
+                                        <div class="box-note @(i % 2 == 1 ? "field" : "")">
+                                            @if (!string.IsNullOrWhiteSpace(box.Body))
+                                            {
+                                                <p>@box.Body</p>
+                                            }
+                                            @if (box.MediaId is { } boxImageId)
+                                            {
+                                                <img src="@Exhibition.MediaUrl(boxImageId)" alt="" />
+                                            }
+                                        </div>
+                                    </section>
+                                }
                             }
                         </div>
                     </article>
@@ -117,13 +126,13 @@ else
     [Parameter]
     public string OfferKey { get; set; } = string.Empty;
 
-    // Fixed keys: the contract between the content and this page. The CMS (and the dev seed) must use exactly these.
+    // Fixed keys: the contract between the content and this page. The CMS (and the seed) must use exactly these.
     // The offer in the URL is looked up among the children of AreaKey
-    private const string AreaKey = "offer";   
-    private const string IntroKey = "offer-intro"; 
-    private const string TipKey = "offer-tip";    
-    private const string GuideKey = "guide";       
-    private const string OttoSuffix = "-otto";     
+    private const string AreaKey = "offer";
+    private const string IntroKey = "offer-intro";
+    private const string TipKey = "offer-tip";
+    private const string GuideKey = "guide";
+    private const string OttoSuffix = "-otto";
 
     // Backup picture, only used when no picture is uploaded in the CMS
     private const string DefaultOttoImage = "images/otto-walk.png";
@@ -140,10 +149,10 @@ else
     private ActiveVersionDto? _version;
     private string? _error;
 
-    private TileDto? _guide;         
-    private TileDto? _otto;            
-    private TileDto? _offer;            
-    private List<TileDto> _boxes = []; 
+    private TileDto? _guide;
+    private TileDto? _otto;
+    private TileDto? _offer;
+    private List<TileDto> _boxes = [];
 
     // Runs once: fetches the version
     protected override async Task OnInitializedAsync()
@@ -187,12 +196,13 @@ else
             return;
         }
 
-        // This offer's own Otto ("offer-lab-otto"). If it has none, the shared one ("offer-tip")
+        // This offer's own Otto ("offer-lab-otto"): the right key AND a child of this offer.
+        // If it has none, the shared one ("offer-tip")
         var ottoKey = _offer.Key + OttoSuffix;
-        _otto = _version.Tiles.FirstOrDefault(t => t.Key == ottoKey)
+        _otto = _version.Tiles.FirstOrDefault(t => t.Key == ottoKey && t.ParentKey == _offer.Key)
             ?? _version.Tiles.FirstOrDefault(t => t.Key == TipKey);
 
-
+        // The info boxes: the offer's other children
         _boxes = _version.Tiles
             .Where(t => t.ParentKey == _offer.Key && t.Key != ottoKey)
             .OrderBy(t => t.Order)

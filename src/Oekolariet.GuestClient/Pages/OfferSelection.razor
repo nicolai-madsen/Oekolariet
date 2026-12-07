@@ -28,33 +28,41 @@ else
 
             @* Left: one piece of paper per offer, 2 x 2 *@
             <RadzenColumn Size="12" SizeMD="7">
-                <div class="offer-grid">
-                    @for (var i = 0; i < _offers.Count; i++)
-                    {
-                        var offer = _offers[i];
+                @if (_offers.Count == 0)
+                {
+                    @* No offers configured yet: say so, instead of an empty grid *@
+                    <p class="box-note">@GuestMessages.NoExhibitions</p>
+                }
+                else
+                {
+                    <div class="offer-grid">
+                        @for (var i = 0; i < _offers.Count; i++)
+                        {
+                            var offer = _offers[i];
 
-                        <a href="@($"/tilbud/{Uri.EscapeDataString(offer.Key)}")"
-                           class="offer-note"
-                           style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;">
-                            <div class="offer-paper"
-                                 style="background-color: @ColorFor(offer); clip-path: @TornEdgeFor(offer);">
+                            <a href="@($"/tilbud/{Uri.EscapeDataString(offer.Key)}")"
+                               class="offer-note"
+                               style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;">
+                                <div class="offer-paper"
+                                     style="background-color: @ColorFor(offer); clip-path: @TornEdgeFor(offer);">
 
-                                @* No title = no sticker (an empty white sticker looks broken) *@
-                                @if (!string.IsNullOrWhiteSpace(offer.Title))
-                                {
-                                    <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
-                                        @offer.Title
-                                    </span>
-                                }
+                                    @* No title = no sticker (an empty white sticker looks broken) *@
+                                    @if (!string.IsNullOrWhiteSpace(offer.Title))
+                                    {
+                                        <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
+                                            @offer.Title
+                                        </span>
+                                    }
 
-                                @if (offer.MediaId is { } imageId)
-                                {
-                                    <img src="@Exhibition.MediaUrl(imageId)" alt="" class="offer-art" />
-                                }
-                            </div>
-                        </a>
-                    }
-                </div>
+                                    @if (offer.MediaId is { } imageId)
+                                    {
+                                        <img src="@Exhibition.MediaUrl(imageId)" alt="" class="offer-art" />
+                                    }
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
             </RadzenColumn>
 
             @* Right: Otto and his speech bubble *@
@@ -81,7 +89,7 @@ else
 @code {
     private const string AreaKey = "offer";        // the front-page tile, its children are the offers
     private const string IntroKey = "offer-intro"; // Ottos text on this page
-    private const string TipKey = "offer-tip";   
+    private const string TipKey = "offer-tip";     // Otto's text on an offer's page, not an offer
     private const string GuideKey = "guide";       // the exhibition's guide: name and default picture
 
     private const string DefaultOttoImage = "images/otto-walk.png";
@@ -99,10 +107,10 @@ else
     private ActiveVersionDto? _version;
     private string? _error;
 
-    private TileDto? _area;           
-    private TileDto? _intro;            
-    private TileDto? _guide;            
-    private List<TileDto> _offers = []; 
+    private TileDto? _area;
+    private TileDto? _intro;
+    private TileDto? _guide;
+    private List<TileDto> _offers = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -143,7 +151,6 @@ else
 
     private static string ColorFor(TileDto offer) =>
         OfferColors.GetValueOrDefault(offer.Key, DefaultColor);
-
 
     private static string TornEdgeFor(TileDto offer)
     {
