@@ -1,6 +1,8 @@
 @using Oekolariet.Shared.Drafts
 @using Oekolariet.Shared.Games
+@inject NotificationService Notifications
 
+<RadzenNotification />
 <section>
 	<h2>Quizzens indstillinger</h2>
 
@@ -210,18 +212,26 @@
 		newItem = null;
 	}
 
-	private Task AddItemAsync()
+	private async Task AddItemAsync() // Add the new item to the catalog and reset the new-item form
 	{
 		if (Disabled || newItem is null ||
 			string.IsNullOrWhiteSpace(newItem.Name) || newItem.MediaId is null)
 		{
-			return Task.CompletedTask;
+			return;
 		}
 
-		var items = Game.Items.Prepend(newItem).ToList(); // Add the new item to the beginning of the list
+		var addedItem = newItem;
+		var items = Game.Items.Prepend(addedItem).ToList(); // Add the new item to the beginning of the list
 		newItem = null;
 
-		return GameChanged.InvokeAsync(Game with { Items = items });
+		await GameChanged.InvokeAsync(Game with { Items = items });
+
+		Notifications.Notify(new NotificationMessage // Show a toast notification that the item was added
+		{
+			Severity = NotificationSeverity.Success,
+			Summary = $"{addedItem.Name} er tilføjet til kataloget.",
+			Duration = 3000
+		});
 	}
 
 	private Task UpdateItemAsync(Guid itemId, Func<EditorItemDto, EditorItemDto> update)
