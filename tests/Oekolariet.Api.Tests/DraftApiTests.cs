@@ -292,6 +292,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Equal(1, result.AnsweredCount);
         Assert.Equal(1, result.TotalCount);
         Assert.True(result.IsGameCompleted);
+    }
 
     [Fact]
     public async Task DiscardDraft_WithDraft_ReturnsNoContent_AndRemovesDraft()
