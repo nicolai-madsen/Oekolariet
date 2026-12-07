@@ -30,64 +30,100 @@
 
 	<h2>Genstande i sorteringsquizzen</h2>
 
-	<RadzenButton Text="Tilføj genstand"
-				  Icon="add"
-				  Disabled="@(Disabled || Game.Categories.Count == 0)"
-				  Click="@AddItemAsync" />
+	<div class="catalog-toolbar">
+		<strong role="status">
+			@Game.Items.Count(item => item.IsSelectedForQuiz) af @Game.Items.Count valgt til quizzen
+		</strong>
 
-	<RadzenDataGrid TItem="EditorItemDto"
-					Data="@Game.Items"
-					EmptyText="Der er ingen genstande i denne kladde endnu.">
-		<Columns>
-			<RadzenDataGridColumn TItem="EditorItemDto" Title="Genstand">
-				<Template Context="item">
-					<RadzenTextBox Value="@item.Name"
-								   Disabled="@Disabled"
-								   Change="@(name => UpdateItemAsync(item with { Name = name }))"
-								   aria-label="Genstandens navn" />
-				</Template>
-			</RadzenDataGridColumn>
-			<RadzenDataGridColumn TItem="EditorItemDto" Title="Billede">
-				<Template Context="item">
+		<RadzenButton Text="Tilføj genstand"
+					  Icon="add"
+					  Disabled="@(Disabled || newItem is not null || Game.Categories.Count == 0)"
+					  Click="@StartNewItem" />
+	</div>
+
+	@if (Game.Items.Count == 0 && newItem is null)
+	{
+		<p>Der er ingen genstande i kataloget endnu.</p>
+	}
+
+	<div class="catalog-grid">
+		@foreach (var item in ItemsForDisplay())
+		{
+			var isNew = item.Id == newItem?.Id;
+
+			<fieldset @key="item.Id"
+					  disabled="@Disabled"
+					  class="catalog-card @(isNew ? "catalog-card-new" : "")">
+				<legend>
+					@(isNew ? "Ny genstand" : item.Name)
+				</legend>
+
+				<div class="catalog-image @(item.IsSelectedForQuiz ? "" : "catalog-image-inactive")">
 					<ImagePicker MediaId="@item.MediaId"
-								 MediaIdChanged="@(mediaId => UpdateItemAsync(item with { MediaId = mediaId }))" />
-				</Template>
-			</RadzenDataGridColumn>
+								 MediaIdChanged="@(id => UpdateItemAsync(item.Id, current => current with { MediaId = id }))" />
+				</div>
 
-			<RadzenDataGridColumn TItem="EditorItemDto" Title="Korrekt kategori">
-				<Template Context="item">
+				@if (item.MediaId is null)
+				{
+					<div class="rz-text-danger" role="status">Vælg et billede til genstanden.</div>
+				}
+
+				<div class="catalog-selection">
+					<RadzenCheckBox TValue="bool"
+									Name="@($"selected-{item.Id}")"
+									Value="@item.IsSelectedForQuiz"
+									Disabled="@Disabled"
+									Change="@((bool selected) => UpdateItemAsync(item.Id, current => current with { IsSelectedForQuiz = selected }))" />
+					<RadzenLabel Text="Med i quizzen" Component="@($"selected-{item.Id}")" />
+				</div>
+
+				<div class="catalog-fields">
+					<RadzenLabel Text="Navn" Component="@($"name-{item.Id}")" />
+					<RadzenTextBox Name="@($"name-{item.Id}")"
+								   Value="@item.Name"
+								   Disabled="@Disabled"
+								   Change="@(name => UpdateItemAsync(item.Id, current => current with { Name = name }))" />
+
+					@if (string.IsNullOrWhiteSpace(item.Name))
+					{
+						<div class="rz-text-danger" role="status">Skriv et navn på genstanden.</div>
+					}
+
+					<RadzenLabel Text="Korrekt kategori" Component="@($"category-{item.Id}")" />
 					<RadzenDropDown TValue="Guid"
+									Name="@($"category-{item.Id}")"
 									Data="@Game.Categories"
 									TextProperty="@nameof(CategoryDto.Name)"
 									ValueProperty="@nameof(CategoryDto.Id)"
 									Value="@item.CorrectCategoryId"
 									Disabled="@Disabled"
-									ValueChanged="@(id => UpdateItemAsync(item with { CorrectCategoryId = id }))"
-									aria-label="Korrekt kategori" />
-				</Template>
-			</RadzenDataGridColumn>
+									ValueChanged="@(id => UpdateItemAsync(item.Id, current => current with { CorrectCategoryId = id }))" />
 
-			<RadzenDataGridColumn TItem="EditorItemDto" Title="Efter-svar forklaring (valgfri)">
-				<Template Context="item">
-					<RadzenTextArea Value="@item.Explanation"
+					<RadzenLabel Text="Forklaring til gæsten (valgfri)" Component="@($"explanation-{item.Id}")" />
+					<RadzenTextArea Name="@($"explanation-{item.Id}")"
+									Value="@item.Explanation"
 									Rows="2"
 									Disabled="@Disabled"
-									Change="@(explanation => UpdateItemAsync(item with { Explanation = NullIfBlank(explanation) }))"
-									aria-label="Forklaring til gæsten" />
-				</Template>
-			</RadzenDataGridColumn>
+									Change="@(text => UpdateItemAsync(item.Id, current => current with { Explanation = NullIfBlank(text) }))" />
+				</div>
 
-			<RadzenDataGridColumn TItem="EditorItemDto" Title="Handling">
-				<Template Context="item">
-					<RadzenButton Text="Fjern fra kladde"
-								  Icon="delete"
-								  ButtonStyle="ButtonStyle.Danger"
-								  Disabled="@Disabled"
-								  Click="@(() => RemoveItemAsync(item.Id))" />
-				</Template>
-			</RadzenDataGridColumn>
-		</Columns>
-	</RadzenDataGrid>
+				@if (isNew)
+				{
+					<div class="catalog-actions">
+						<RadzenButton Text="Tilføj til katalog"
+									  Icon="add"
+									  Disabled="@(Disabled || string.IsNullOrWhiteSpace(item.Name) || item.MediaId is null)"
+									  Click="@AddItemAsync" />
+
+						<RadzenButton Text="Annuller"
+									  ButtonStyle="ButtonStyle.Light"
+									  Disabled="@Disabled"
+									  Click="@CancelNewItem" />
+					</div>
+				}
+			</fieldset>
+		}
+	</div>
 </section>
 
 @code {
@@ -96,34 +132,76 @@
 
 	[Parameter]
 	public EventCallback<SortingEditorGameDto> GameChanged { get; set; }
+
 	[Parameter]
 	public bool Disabled { get; set; }
 
-	private Task UpdateItemAsync(EditorItemDto updatedItem)
-	{
-		var items = Game.Items
-			.Select(item => item.Id == updatedItem.Id ? updatedItem : item)
-			.ToList();
+	private EditorItemDto? newItem;
 
-		return GameChanged.InvokeAsync(Game with { Items = items });
+	private IEnumerable<EditorItemDto> ItemsForDisplay()
+	{
+		if (newItem is not null)
+		{
+			yield return newItem;
+		}
+
+		var sortedItems = Game.Items
+			.OrderByDescending(item => item.IsSelectedForQuiz)
+			.ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);
+
+		foreach (var item in sortedItems)
+		{
+			yield return item;
+		}
+	}
+
+	private void StartNewItem()
+	{
+		if (Disabled || newItem is not null || Game.Categories.Count == 0)
+		{
+			return;
+		}
+
+		newItem = new EditorItemDto(
+			Id: Guid.NewGuid(),
+			Name: string.Empty,
+			MediaId: null,
+			CorrectCategoryId: Game.Categories[0].Id,
+			Explanation: null);
+	}
+
+	private void CancelNewItem()
+	{
+		newItem = null;
 	}
 
 	private Task AddItemAsync()
 	{
-		var newItem = new EditorItemDto(
-			Id: Guid.NewGuid(),
-			Name: "Ny genstand",
-			MediaId: null,
-			CorrectCategoryId: Game.Categories[0].Id,
-			Explanation: null);
+		if (Disabled || newItem is null ||
+			string.IsNullOrWhiteSpace(newItem.Name) || newItem.MediaId is null)
+		{
+			return Task.CompletedTask;
+		}
 
 		var items = Game.Items.Prepend(newItem).ToList(); // Add the new item to the beginning of the list
+		newItem = null;
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
 
-	private Task RemoveItemAsync(Guid itemId)
+	private Task UpdateItemAsync(Guid itemId, Func<EditorItemDto, EditorItemDto> update)
 	{
-		var items = Game.Items.Where(item => item.Id != itemId).ToList();
+		if (newItem is not null && newItem.Id == itemId)
+		{
+			newItem = update(newItem);
+			return Task.CompletedTask;
+		}
+
+		// An upload may finish after the editor has changed another field.
+		// Apply the change to the latest item so those edits are kept.
+		var items = Game.Items
+			.Select(item => item.Id == itemId ? update(item) : item)
+			.ToList();
+
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
 
