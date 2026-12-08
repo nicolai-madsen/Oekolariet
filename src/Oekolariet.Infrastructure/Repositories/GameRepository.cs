@@ -16,16 +16,17 @@ internal sealed class GameRepository(OekolarietDbContext db) : IGameRepository
     public Task<Game?> GetByIdAsync(Guid gameId, CancellationToken ct)
     {
         // Track the game so the unit of work can save its updated score.
-        return db.Games.AsTracking().SingleOrDefaultAsync(game => game.Id == gameId, ct);
+        return db.Games.AsTracking()
+            .SingleOrDefaultAsync(game => game.Id == gameId, ct);
     }
 
-    public async Task<List<HighscoreEntryDto>> GetHighscoresAsync(
-    Guid versionId,
-    DateTime fromUtc,
-    DateTime toUtc,
-    CancellationToken ct)
+    public Task<List<HighscoreEntryDto>> GetHighscoresAsync(
+        Guid versionId,
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken ct)
     {
-        return await db.Games
+        return db.Games
             .Where(game => game.VersionId == versionId
                 && game.CompletedAtUtc.HasValue
                 && game.CompletedAtUtc.Value >= fromUtc
@@ -36,7 +37,14 @@ internal sealed class GameRepository(OekolarietDbContext db) : IGameRepository
             .Select(game => new HighscoreEntryDto(
                 game.AvatarKey,
                 game.GuestNumber,
-                game.Score))
+                game.Score)
+            {
+                // Earlier results keep their image after the avatar leaves the catalog.
+                AvatarImageUrl = db.Avatars
+                    .Where(avatar => avatar.Key == game.AvatarKey)
+                    .Select(avatar => avatar.ImageUrl)
+                    .FirstOrDefault()
+            })
             .ToListAsync(ct);
     }
 }
