@@ -71,142 +71,142 @@
 </RadzenStack>
 
 @code {
-	// Same keys as MaterialJourney.razor in the GuestClient
-	private const string AreaKey = "journey";
-	private const string IntroKey = "journey-intro";
+    // Same keys as MaterialJourney.razor in the GuestClient
+    private const string AreaKey = "journey";
+    private const string IntroKey = "journey-intro";
 
-	[Parameter]
-	public Guid ExhibitionId { get; set; }
+    [Parameter]
+    public Guid ExhibitionId { get; set; }
 
-	private DraftDto? _draft;
-	private bool _loading = true;
-	private string? _error;
-	private bool _busy;
-	private string? _message;
+    private DraftDto? _draft;
+    private bool _loading = true;
+    private string? _error;
+    private bool _busy;
+    private string? _message;
 
-	// How many images are uploading right now. "Gem" waits until this is 0
-	private int _uploadsInProgress;
+    // How many images are uploading right now. "Gem" waits until this is 0
+    private int _uploadsInProgress;
 
-	// Otto's welcome text on the journey page
-	private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+    // Otto's welcome text on the journey page
+    private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
 
-	// The materials (aluminium, glas, ...) under "journey", in the same order as on the guest page
-	private List<TileDto> Materials =>
-		_draft is null
-			? new List<TileDto>()
-			: _draft.Tiles
-				.Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
-				.OrderBy(t => t.Order)
-				.ToList();
+    // The materials (aluminium, glas, ...) under "journey", in the same order as on the guest page
+    private List<TileDto> Materials =>
+        _draft is null
+            ? new List<TileDto>()
+            : _draft.Tiles
+                .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+                .OrderBy(t => t.Order)
+                .ToList();
 
-	// The steps of one material's journey, in order
-	private List<TileDto> StepsFor(TileDto material)
-	{
-		return _draft!.Tiles
-			.Where(t => t.ParentKey == material.Key)
-			.OrderBy(t => t.Order)
-			.ToList();
-	}
+    // The steps of one material's journey, in order
+    private List<TileDto> StepsFor(TileDto material)
+    {
+        return _draft!.Tiles
+            .Where(t => t.ParentKey == material.Key)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
 
-	// Loads the draft every time the page opens or the exhibition id changes
-	protected override async Task OnParametersSetAsync()
-	{
-		_loading = true;
-		_error = null;
-		_message = null;
+    // Loads the draft every time the page opens or the exhibition id changes
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        _message = null;
 
-		try
-		{
-			// This page only needs the draft, it fetches a fresh ETag on save, compared to DraftEditor (inferioritas)
-			_draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
-		}
-		catch (HttpRequestException ex)
-		{
-			if (ex.StatusCode == HttpStatusCode.Unauthorized)
-			{
-				await LoginExpiredAsync();
-				return;
-			}
+        try
+        {
+            // This page only needs the draft, it fetches a fresh ETag on save, compared to DraftEditor (inferioritas)
+            _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
 
-			_error = "Kunne ikke hente kladden. Prøv igen.";
-		}
-		finally
-		{
-			_loading = false;
-		}
-	}
+            _error = "Kunne ikke hente kladden. Prøv igen.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 
-	// Replaces one tile in the draft (found by its Key). Nothing is saved until "Gem" is clicked
-	private void UpdateTile(TileDto updatedTile)
-	{
-		if (_draft is null)
-			return;
+    // Replaces one tile in the draft (found by its Key). Nothing is saved until "Gem" is clicked
+    private void UpdateTile(TileDto updatedTile)
+    {
+        if (_draft is null)
+            return;
 
-		var tiles = _draft.Tiles
-			.Select(tile => tile.Key == updatedTile.Key ? updatedTile : tile)
-			.ToList();
+        var tiles = _draft.Tiles
+            .Select(tile => tile.Key == updatedTile.Key ? updatedTile : tile)
+            .ToList();
 
-		_draft = _draft with { Tiles = tiles };
-	}
+        _draft = _draft with { Tiles = tiles };
+    }
 
 
-	// Fetches the newest draft and merges ONLY the journey tiles into it, so changes from other pages (quiz) are kept.
-	// Two tabs editing journey text at the same time, will result in last save wins (accepted tradeoff for current version).
-	// The ETag from the fresh GET only protects the merge itself (see 412 catch below)
-	private async Task SaveAsync()
-	{
-		if (_draft is null)
-			return;
+    // Fetches the newest draft and merges ONLY the journey tiles into it, so changes from other pages (quiz) are kept.
+    // Two tabs editing journey text at the same time, will result in last save wins (accepted tradeoff for current version).
+    // The ETag from the fresh GET only protects the merge itself (see 412 catch below)
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
 
-		_busy = true;
-		_message = null;
+        _busy = true;
+        _message = null;
 
-		try
-		{
-			var latest = await Drafts.GetAsync(ExhibitionId);
+        try
+        {
+            var latest = await Drafts.GetAsync(ExhibitionId);
 
-			if (latest is null)
-			{
-				_draft = null;
-				_message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
-				return;
-			}
+            if (latest is null)
+            {
+                _draft = null;
+                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
 
-			var journeyTiles = _draft.Tiles
-				.Where(t => t.Key == IntroKey
-					|| t.ParentKey == AreaKey
-					|| Materials.Any(m => m.Key == t.ParentKey))
-				.ToList();
+            var journeyTiles = _draft.Tiles
+                .Where(t => t.Key == IntroKey
+                    || t.ParentKey == AreaKey
+                    || Materials.Any(m => m.Key == t.ParentKey))
+                .ToList();
 
-			var tiles = latest.Draft.Tiles
-				.Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
-				.ToList();
+            var tiles = latest.Draft.Tiles
+                .Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
+                .ToList();
 
-			var saved = await Drafts.ReplaceAsync(latest.Draft with { Tiles = tiles }, latest.ETag);
-			_draft = saved.Draft;
-			_message = "Ændringerne er gemt i kladden.";
-		}
-		catch (HttpRequestException ex)
-		{
-			if (ex.StatusCode == HttpStatusCode.Unauthorized)
-			{
-				await LoginExpiredAsync();
-				return;
-			}
+            var saved = await Drafts.ReplaceAsync(latest.Draft with { Tiles = tiles }, latest.ETag);
+            _draft = saved.Draft;
+            _message = "Ændringerne er gemt i kladden.";
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
 
-			if (ex.StatusCode == HttpStatusCode.NotFound)
-			{
-				_draft = null;
-				_message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
-				return;
-			}
+            if (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                _draft = null;
+                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
 
-			if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
-			{
-				// Someone saved in the few milliseconds between GET and PUT. 
-				_message = "Kladden blev ændret samtidig. Prøv at gemme den igen.";
-				return;
-			}
+            if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                // Someone saved in the few milliseconds between GET and PUT. 
+                _message = "Kladden blev ændret samtidig. Prøv at gemme den igen.";
+                return;
+            }
 
             _message = "Kunne ikke gemme ændringerne. Prøv igen.";
         }
