@@ -22,7 +22,6 @@ public sealed class StartGameHandler(
         string avatarKey,
         CancellationToken ct)
     {
-        
         var exhibition = await exhibitions.GetByIdAsync(exhibitionId, ct);
 
         // Check if the exhibition exists and is not archived (archived counts as deleted)
@@ -66,16 +65,17 @@ public sealed class StartGameHandler(
     // Returns a GameDto (the base type), so the JSON gets the "type": "Sorting"
     // This Dto is for the guest, so it does NOT include CorrectCategoryId or Explanation.
     private static GameDto ToDto(Game game, SortingGame content) =>
-    new SortingGameDto(
-        game.Id,
-        game.VersionId,
-        game.EndsAt,
-        game.GuestNumber,
-        content.Categories
-            .Select(category => category.ToDto())
-            .ToList(),
-        // ADR-0003: Only expose item details the guest may see before answering.
-        content.Items
-            .Select(item => new GuestItemDto(item.Id, item.Name, item.MediaId))
-            .ToList());
+        new SortingGameDto(
+            game.Id,
+            game.VersionId,
+            game.EndsAt,
+            game.GuestNumber,
+            content.Categories
+                .Select(category => category.ToDto())
+                .ToList(),
+            // ADR-0003: Only expose item details the guest may see before answering.
+            content.Items
+                .Where(item => item.IsSelectedForQuiz)
+                .Select(item => new GuestItemDto(item.Id, item.Name, item.MediaId))
+                .ToList());
 }

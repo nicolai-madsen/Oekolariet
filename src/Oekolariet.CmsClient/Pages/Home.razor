@@ -1,26 +1,39 @@
 @page "/"
-@using Oekolariet.CmsClient.Services
-@inject AuthClient Auth
-@inject IConfiguration Configuration
 
-<PageTitle>Økolariet CMS</PageTitle>
+<PageTitle>Velkommen | Økolariet CMS</PageTitle>
 
-<h1>Velkommen, @Auth.Email</h1>
+<RadzenStack Gap="1rem" Style="max-width: 42rem;">
+	<h1>Velkommen til Økolariets CMS</h1>
 
-@if (_exhibitionId is null)
-{
-	<p class="error">Exhibition mangler i wwwroot/appsettings.json</p>
-}
-else
-{
-	<a href="@($"exhibitions/{_exhibitionId}/draft")">Gå til kladden</a>
-}
+	<p>
+		Her kan du redigere det indhold, gæsterne møder på udstillingens
+		touchskærm. Vælg et område under <strong>Kladder</strong> i menuen
+		for at komme i gang.
+	</p>
 
-@code {
-	private string? _exhibitionId;
+	<section>
+		<h2>Forside</h2>
+		<p>
+			Skriv den overskrift og velkomsttekst, som gæsterne ser,
+			når de åbner udstillingen.
+		</p>
+	</section>
 
-	protected override void OnInitialized() // Just reading config, no need for async here
-	{
-		_exhibitionId = Configuration["ExhibitionId"];
-	}
-}
+	<section>
+		<h2>Quiz</h2>
+		<p>
+			Rediger sorteringsquizzens titel, introduktion og spilletid.
+			I billedkataloget kan du oprette genstande, vælge deres korrekte
+			affaldskategori og sætte flueben ved dem, der skal med i quizzen.
+		</p>
+	</section>
+
+	<section>
+		<h2>Gem og udgiv</h2>
+		<p>
+			Vælg <strong>Gem kladde</strong>, hvis du vil arbejde videre senere.
+			Når indholdet er klar til gæsterne, vælger du <strong>Udgiv</strong>.
+			Det udgiver ændringerne til både forsiden og quizzen.
+		</p>
+	</section>
+</RadzenStack>

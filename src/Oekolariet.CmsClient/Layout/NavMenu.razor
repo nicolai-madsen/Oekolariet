@@ -8,39 +8,72 @@
 <div class="top-row ps-3 navbar navbar-dark">
 	<div class="container-fluid">
 		<a class="navbar-brand" href="">Økolariet Administration</a>
-		<button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+
+		<button type="button"
+				title="Åbn eller luk menuen"
+				aria-label="Åbn eller luk menuen"
+				aria-controls="cms-navigation"
+				aria-expanded="@(!collapseNavMenu ? "true" : "false")"
+				class="navbar-toggler"
+				@onclick="ToggleNavMenu">
 			<span class="navbar-toggler-icon"></span>
 		</button>
 	</div>
 </div>
 
 @* The menu items. On small screens they are hidden until ≡ is clicked *@
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-	<nav class="nav flex-column">
+<div id="cms-navigation" class="@NavMenuCssClass nav-scrollable">
+	<nav class="nav flex-column" aria-label="Hovedmenu">
 		<div class="nav-item px-3">
-			<NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-				<span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+			<NavLink class="nav-link"
+					 href=""
+					 Match="NavLinkMatch.All"
+					 @onclick="CloseNavMenu">
+				<span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span>
+				Velkommen
 			</NavLink>
 		</div>
 
-		@* The draft page for this exhibition *@
+		@* Group the draft pages under a non-interactive heading. *@
 		@if (_hasExhibitionId)
 		{
 			<div class="nav-item px-3">
-				<NavLink class="nav-link" href="@($"exhibitions/{_exhibitionId}/draft")">
-					Kladde
-				</NavLink>
+				<h2 id="draft-menu-heading" class="h6 text-white mt-3 mb-1">
+					Kladder
+				</h2>
+
+				<ul class="list-unstyled ps-3 mb-0" aria-labelledby="draft-menu-heading">
+					<li>
+						<NavLink class="nav-link"
+								 href="@($"exhibitions/{_exhibitionId}/draft")"
+								 Match="NavLinkMatch.All"
+								 @onclick="CloseNavMenu">
+							Forside
+						</NavLink>
+					</li>
+					<li>
+						<NavLink class="nav-link"
+								 href="@($"exhibitions/{_exhibitionId}/draft/quiz")"
+								 Match="NavLinkMatch.All"
+								 @onclick="CloseNavMenu">
+							Quiz
+						</NavLink>
+					</li>
+					<li>
+						<NavLink class="nav-link"
+								 href="@($"exhibitions/{_exhibitionId}/materialernes-rejse")"
+								 Match="NavLinkMatch.All"
+								 @onclick="CloseNavMenu">
+							Materialernes rejse
+						</NavLink>
+					</li>
+				</ul>
 			</div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="@($"exhibitions/{_exhibitionId}/materialernes-rejse")">
-                    Materialernes rejse
-                </NavLink>
-            </div>
 		}
 
-		@* A button, not a link, because it must log out before it changes page *@
+		@* Log out before navigating to the login page. *@
 		<div class="nav-item px-3 logout-item">
-			<button class="nav-link btn btn-link logout" @onclick="Logout">
+			<button type="button" class="nav-link btn btn-link logout" @onclick="Logout">
 				Log ud (@Auth.Email)
 			</button>
 		</div>
@@ -48,8 +81,7 @@
 </div>
 
 @code {
-	private bool collapseNavMenu = true;    // true = menu items are hidden (small screens)
-
+	private bool collapseNavMenu = true; // true = menu items are hidden (small screens)
 	private Guid _exhibitionId;
 
 	// False if ExhibitionId is missing or not a valid Guid in appsettings.json
@@ -59,13 +91,17 @@
 
 	protected override void OnInitialized()
 	{
-		// Same exhibition as on the front page (wwwroot/appsettings.json)
 		_hasExhibitionId = Guid.TryParse(Configuration["ExhibitionId"], out _exhibitionId);
 	}
 
 	private void ToggleNavMenu()
 	{
 		collapseNavMenu = !collapseNavMenu;
+	}
+
+	private void CloseNavMenu()
+	{
+		collapseNavMenu = true;
 	}
 
 	// Forget the token, show a popup, and go back to the login page
