@@ -17,7 +17,7 @@
     <ImagePicker MediaId="@Tile.MediaId"
                  MediaIdChanged="@(id => TileChanged.InvokeAsync(Tile with { MediaId = id }))"
                  Disabled="@Disabled"
-                 UploadingChanged="@UploadingChanged" />
+                 UploadStateChanged="@UploadingChanged" />
 </RadzenStack>
 
 @code {
