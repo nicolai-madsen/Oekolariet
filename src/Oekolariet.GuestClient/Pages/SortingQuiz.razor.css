@@ -4,17 +4,15 @@
   padding: clamp(0.75rem, 2vw, 2rem);
 }
 
-  /* RadzenStack keeps the title, timer, draggable item, scene and button
-   in a single vertical column. */
+  /* The title, timer, draggable item, scene and button share a center line. */
   .quiz-page ::deep .quiz-content {
     width: 100%;
-    max-width: 70rem;
+    max-width: 88rem;
     margin-inline: auto;
     align-items: center;
     text-align: center;
   }
 
-/* The scene contains only Otto, the bins and the speech bubble. */
 .otto-sorting-area {
   --unit: min(1cqi, 0.55rem);
   --bin-height: calc(24 * var(--unit));
@@ -29,7 +27,7 @@
   text-align: start;
 }
 
-/* Default layout: on narrow screens the bubble sits above Otto. */
+/* On narrower screens the bubble sits above Otto. */
 .otto-speech {
   position: relative;
   z-index: 1;
@@ -73,7 +71,7 @@
     border-bottom: 1px solid #c9c0a9;
   }
 
-/* The height includes Otto, so the end-game button stays below his feet. */
+/* The row includes Otto's height, keeping the button below the wheels. */
 .otto-sorting-area ::deep .quiz-bins {
   grid-column: 1;
   grid-row: 2;
@@ -104,8 +102,7 @@
     pointer-events: none;
   }
 
-  /* The seed images have different transparent margins.
-   Align the visible lids and wheels across all three bins. */
+  /* Compensate for the transparent margins in the three seed images. */
   .sorting-bin[data-category-name="Pap"] ::deep .sorting-bin-image,
   .sorting-bin[data-category-name="Plast"] ::deep .sorting-bin-image,
   .sorting-bin[data-category-name="Metal"] ::deep .sorting-bin-image {
@@ -131,7 +128,7 @@
     bottom: calc(var(--bin-height) * -0.025);
   }
 
-/* Keep Otto's forearm on the first bin and let drops pass through the image. */
+/* Otto's arm rests on the first bin. Drops pass through his image. */
 .otto-at-bin {
   position: absolute;
   z-index: 1;
@@ -145,13 +142,13 @@
   user-select: none;
 }
 
-/* On the exhibition screen, reserve a column to the left of Otto.
-   Both columns share one row, so feedback stays beside his head. */
-@container (min-width: 60rem) {
+/* Equal side columns center Otto and the bins under the draggable item.
+   The speech bubble can change width without moving the scene. */
+@container (min-width: 76rem) {
   .otto-sorting-area {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 55rem);
+    grid-template-columns: minmax(0, 1fr) 55rem minmax(0, 1fr);
     grid-template-rows: auto;
-    width: min(100%, 70rem);
+    width: 100%;
     row-gap: 0;
   }
 
@@ -161,14 +158,15 @@
     }
 
   .otto-speech {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 1;
     align-self: start;
-    justify-self: start;
-    /* Use the left column plus the clear space before Otto's face. */
-    width: min(17rem, calc(100% - 55rem + 4rem));
-    max-width: 100%;
+    justify-self: end;
+    /* Use the clear space beside Otto's head to bring the tail closer. */
+    width: max-content;
+    max-width: min(17rem, calc(100% + 2rem));
     margin-top: calc(5 * var(--unit));
+    transform: translateX(2rem);
   }
 
     .otto-speech::after {
