@@ -48,7 +48,7 @@ public sealed class DraftClient(HttpClient http)
 
         using var response = await http.SendAsync(request, ct);
 
-        response.EnsureSuccessStatusCode(); // Or give a "412 - Precondition Failed"
+        response.EnsureSuccessStatusCode(); // Throws HttpRequestException on non-200 codes, like 412, which the page catches.
         return await ReadDraftWithETagAsync(response, ct);
     }
 

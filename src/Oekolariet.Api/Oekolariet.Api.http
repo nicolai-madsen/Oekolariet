@@ -174,7 +174,9 @@ If-Match: "not-a-rowversion"
 
 {}
 
-### CMS: Publish Draft (expected 201, VersionNumber +1. Run "Create Draft" first tho
+### CMS: Publish Draft (expected 201, VersionNumber +1)
+# Order: Create Draft → Get Draft → Publish. Re-run Get Draft if you ran a PUT in between,
+# otherwise If-Match holds an old ETag and you get 412.
 POST {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft/publish
 Authorization: Bearer {{login.response.body.$.accessToken}}
 If-Match: {{getDraft.response.headers.ETag}}

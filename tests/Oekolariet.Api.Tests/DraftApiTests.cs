@@ -161,7 +161,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task ReplaceDraft_WithStaleEtag_ReturnsPreconditionFailed()
+    public async Task ReplaceDraft_WithStaleETag_ReturnsPreconditionFailed()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
         var path = $"/api/v1/exhibitions/{exhibitionId}/draft";

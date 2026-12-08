@@ -69,7 +69,6 @@ internal static class DraftEndpoints
         return TypedResults.Ok(result.Draft);
     }
 
-    // Replaces the the content of an existing draft with new content.
     // The body is the content, the editor comes from JWT.
     // Sends ETag headers to keep track of RowVersions
     private static async Task<Results<Ok<DraftDto>, ProblemHttpResult>> ReplaceDraftAsync(
@@ -90,7 +89,7 @@ internal static class DraftEndpoints
                 detail: "Send ETag fra seneste GET i If-Match-headeren");
         }
 
-        // A malformed ETag can never match a real version, that's a 412 Precond. failed. Same as the stale one, above.
+        // A malformed ETag can never match a real version, so 412, same as a stale one (detected in the handler).
         if (!ETags.TryParse(ifMatch, out var expectedRowVersion))
         {
             return TypedResults.Problem(
