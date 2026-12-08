@@ -1,0 +1,230 @@
+@page "/exhibitions/{ExhibitionId:guid}/materialernes-rejse"
+
+@using System.Net
+@using Oekolariet.CmsClient.Components
+@using Oekolariet.CmsClient.Services
+@using Oekolariet.Shared.Drafts
+@using Oekolariet.Shared.Exhibitions
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject DraftClient Drafts
+
+<PageTitle>Materialernes rejse</PageTitle>
+
+<RadzenStack Gap="1rem" Style="max-width: 60rem;">
+    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">Materialernes rejse</RadzenText>
+
+    @* Outside the draft block, so the message is still shown when the draft is gone *@
+    @if (_message is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            @_message
+        </RadzenAlert>
+    }
+
+    @if (_loading)
+    {
+        <p>Henter kladden...</p>
+    }
+    else if (_error is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            @_error
+        </RadzenAlert>
+    }
+    else if (_draft is null)
+    {
+        @* Drafts are only created and published on the Kladde page *@
+        <p>Der er ingen kladde endnu. Opret den under <a href="@($"exhibitions/{ExhibitionId}/draft")">Kladde</a>.</p>
+    }
+    else
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center">
+            <RadzenButton Text="Gem" Icon="save" Click="@SaveAsync" Disabled="@(_busy || _uploadsInProgress > 0)" />
+            <RadzenText TextStyle="TextStyle.Caption">Gæsterne ser ændringerne, når kladden er udgivet under Kladde.</RadzenText>
+        </RadzenStack>
+
+        @if (Intro is not null)
+        {
+            <RadzenCard>
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">Ottos velkomst</RadzenText>
+                <TileFields Tile="@Intro" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+            </RadzenCard>
+        }
+
+        @foreach (var material in Materials)
+        {
+            <RadzenCard>
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">@material.Title</RadzenText>
+                <TileFields Tile="@material" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+
+                @foreach (var step in StepsFor(material))
+                {
+                    <RadzenFieldset Text="@step.Title" Style="margin-top: 1rem;">
+                        <TileFields Tile="@step" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                    </RadzenFieldset>
+                }
+            </RadzenCard>
+        }
+    }
+</RadzenStack>
+
+@code {
+    // Same keys as MaterialJourney.razor in the GuestClient
+    private const string AreaKey = "journey";
+    private const string IntroKey = "journey-intro";
+
+    [Parameter]
+    public Guid ExhibitionId { get; set; }
+
+    private DraftDto? _draft;
+    private bool _loading = true;
+    private string? _error;
+    private bool _busy;
+    private string? _message;
+
+    // How many images are uploading right now. "Gem" waits until this is 0
+    private int _uploadsInProgress;
+
+    // Otto's welcome text on the journey page
+    private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+
+    // The materials (aluminium, glas, ...) under "journey", in the same order as on the guest page
+    private List<TileDto> Materials =>
+        _draft is null
+            ? new List<TileDto>()
+            : _draft.Tiles
+                .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+                .OrderBy(t => t.Order)
+                .ToList();
+
+    // The steps of one material's journey, in order
+    private List<TileDto> StepsFor(TileDto material)
+    {
+        return _draft!.Tiles
+            .Where(t => t.ParentKey == material.Key)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    // Loads the draft every time the page opens or the exhibition id changes
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        _message = null;
+
+        try
+        {
+            _draft = await Drafts.GetAsync(ExhibitionId);
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
+
+            _error = "Kunne ikke hente kladden. Prøv igen.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Replaces one tile in the draft (found by its Key). Nothing is saved until "Gem" is clicked
+    private void UpdateTile(TileDto updatedTile)
+    {
+        if (_draft is null)
+            return;
+
+        var tiles = _draft.Tiles
+            .Select(tile => tile.Key == updatedTile.Key ? updatedTile : tile)
+            .ToList();
+
+        _draft = _draft with { Tiles = tiles };
+    }
+
+    // Reads the newest draft first and only replaces the journey tiles,
+    // so changes saved on other pages (e.g. the quiz) are kept.
+    // Journey text changed in another tab at the same time: last save wins, until ETag/If-Match (AB#54)
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
+
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var latest = await Drafts.GetAsync(ExhibitionId);
+
+            if (latest is null)
+            {
+                _draft = null;
+                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
+
+            var journeyTiles = _draft.Tiles
+                .Where(t => t.Key == IntroKey
+                    || t.ParentKey == AreaKey
+                    || Materials.Any(m => m.Key == t.ParentKey))
+                .ToList();
+
+            var tiles = latest.Tiles
+                .Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
+                .ToList();
+
+            _draft = await Drafts.ReplaceAsync(latest with { Tiles = tiles });
+            _message = "Ændringerne er gemt i kladden.";
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
+
+            if (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                _draft = null;
+                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
+
+            _message = "Kunne ikke gemme ændringerne. Prøv igen.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // Called by every ImagePicker on the page when an upload starts or ends.
+    // We count, because two images can upload at the same time
+    private void OnUploadingChanged(bool isUploading)
+    {
+        if (isUploading)
+        {
+            _uploadsInProgress++;
+        }
+        else
+        {
+            _uploadsInProgress--;
+        }
+    }
+
+    // The API said 401: the login is too old or missing. Log out and go to the login page
+    private async Task LoginExpiredAsync()
+    {
+        Auth.Logout();
+        await JS.InvokeVoidAsync("alert", "Dit login er udløbet. Log ind igen.");
+        Navigation.NavigateTo("/login");
+    }
+}
