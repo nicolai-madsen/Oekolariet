@@ -55,7 +55,13 @@
 	[Parameter] public bool Disabled { get; set; }
 	[Parameter] public EventCallback<bool> UploadStateChanged { get; set; }
 
-	// Each picker needs its own input ID so its label opens the correct file dialog.
+	// Turns the picker off, e.g. while the page is saving
+	[Parameter] public bool Disabled { get; set; }
+
+	// Tells the page when an upload starts (true) and ends (false), so it can wait with saving
+	[Parameter] public EventCallback<bool> UploadStateChanged { get; set; }
+
+	// A unique id, so the label works even when there are many pickers on one page
 	private readonly string _inputId = $"image-{Guid.NewGuid()}";
 
 	private bool _isUploading;
@@ -78,7 +84,7 @@
 		}
 
 		_isUploading = true;
-
+		await UploadStateChanged.InvokeAsync(true);
 		try
 		{
 			await UploadStateChanged.InvokeAsync(true);
@@ -99,6 +105,7 @@
 		finally
 		{
 			_isUploading = false;
+			// In finally, so the page always hears "done", also when the upload fails
 			await UploadStateChanged.InvokeAsync(false);
 		}
 	}
