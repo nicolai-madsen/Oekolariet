@@ -1,84 +1,108 @@
 .quiz-page {
   box-sizing: border-box;
-  padding: clamp(1rem, 3vw, 2rem);
+  container-type: inline-size;
+  padding: clamp(0.75rem, 2vw, 2rem);
 }
 
   .quiz-page ::deep .quiz-content {
     width: 100%;
-    max-width: 56rem;
+    max-width: 58rem;
     margin-inline: auto;
     text-align: center;
   }
 
-/* The bubble and Otto share the same left edge.
-   The bins start in the second column, beside Otto. */
+    /* Scale the illustration to the available space, up to 55rem wide. */
+    .quiz-page ::deep .quiz-content:has(.otto-sorting-area) {
+      --unit: min(1cqi, 0.55rem);
+      --bin-height: calc(24 * var(--unit));
+      --otto-height: calc(43 * var(--unit));
+      display: grid;
+      grid-template-columns: 28% minmax(0, 1fr) 28%;
+      grid-template-rows: auto auto auto var(--otto-height) auto;
+      align-items: center;
+      justify-items: center;
+      width: min(100%, 55rem);
+      gap: 0.65rem 0;
+    }
+
+      /* The title, timer and buttons each get their own full-width row. */
+      .quiz-page ::deep .quiz-content:has(.otto-sorting-area) > * {
+        grid-column: 1 / -1;
+      }
+
+      .quiz-page ::deep .quiz-content:has(.otto-sorting-area) > .page-banner {
+        grid-row: 1;
+      }
+
+/* Let the bubble and the bins take separate positions on the quiz grid. */
 .otto-sorting-area {
-  --bin-height: clamp(7rem, 17vw, 11rem);
-  --otto-height: calc(var(--bin-height) * 1.06);
-  --otto-width: calc(var(--otto-height) * 0.77);
-  display: grid;
-  grid-template-columns: var(--otto-width) minmax(0, 1fr);
-  grid-template-rows: auto var(--otto-height);
-  row-gap: 0.65rem;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 43rem;
-  margin-inline: auto;
-  text-align: start;
+  display: contents;
 }
 
-/* The tail points towards Otto's face.
-   Longer explanations wrap to the right, away from the draggable item. */
-.otto-speech {
+/* Keep the bubble above Otto. Long feedback wraps in the left column. */
+.quiz-page ::deep .quiz-content .otto-speech {
   position: relative;
-  grid-column: 1 / -1;
-  grid-row: 1;
-  justify-self: start;
+  grid-column: 1;
+  grid-row: 3;
   align-self: end;
+  justify-self: center;
   box-sizing: border-box;
   width: fit-content;
-  max-width: min(100%, 26rem);
-  padding: 0.6rem 0.95rem 0.7rem;
+  max-width: 100%;
+  padding: 0.65rem 0.95rem;
   border: 1px solid #c9c0a9;
-  border-radius: 1rem;
+  border-radius: 1.2rem;
   background: #fffaf0;
   color: #30291f;
-  text-align: start;
+  text-align: center;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-  .otto-speech strong {
-    display: block;
-    margin-bottom: 0.1rem;
-    color: #39533c;
-    font-size: 0.9rem;
-  }
+.otto-speech strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: #39533c;
+  font-size: 0.85rem;
+}
 
-  .otto-speech span {
-    display: block;
-    line-height: 1.35;
-  }
+.otto-speech span {
+  display: block;
+}
 
-  .otto-speech::after {
-    content: "";
-    position: absolute;
-    bottom: -0.39rem;
-    left: calc(var(--otto-width) * 0.52);
-    width: 0.7rem;
-    height: 0.7rem;
-    background: #fffaf0;
-    border-right: 1px solid #c9c0a9;
-    border-bottom: 1px solid #c9c0a9;
-    transform: rotate(45deg);
-  }
+.otto-speech::after {
+  content: "";
+  position: absolute;
+  left: 52%;
+  bottom: -0.4rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: #fffaf0;
+  border-right: 1px solid #c9c0a9;
+  border-bottom: 1px solid #c9c0a9;
+  transform: rotate(45deg);
+}
 
-/* RadzenStack renders the bin row inside this component. */
-.otto-sorting-area ::deep .quiz-bins {
+/* The draggable item sits in the middle, immediately above the bin lids.
+   JavaScript keeps control of the element's transform during a drag. */
+.quiz-page ::deep .quiz-content:has(.otto-sorting-area) > div:has([data-drag-item]) {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3 / 5;
   align-self: end;
+  justify-self: center;
+  margin-bottom: calc(var(--bin-height) + 0.35rem);
+}
+
+/* Reserve room for Otto to the left of the first drop target.
+   The row includes his full height, so the end-game button sits below it. */
+.otto-sorting-area ::deep .quiz-bins {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  align-self: end;
+  box-sizing: border-box;
   width: 100%;
-  min-width: 0;
+  height: var(--otto-height);
+  padding-inline-start: calc(18 * var(--unit));
 }
 
 .sorting-bin {
@@ -91,43 +115,59 @@
   text-align: center;
 }
 
+  /* Default size for a category image uploaded through the CMS. */
   .sorting-bin ::deep .sorting-bin-image {
     display: block;
     width: 100%;
-    height: 100%;
+    height: var(--bin-height);
     object-fit: contain;
     object-position: center bottom;
     pointer-events: none;
   }
 
-/* Otto stands on the same baseline as the bins.
-   His paw reaches into the transparent margin of the first bin image. */
+  /* The three seed images each contain 525px of visible bin.
+   Compensate for their different transparent margins so lids and wheels align. */
+  .sorting-bin[data-category-name="Pap"] ::deep .sorting-bin-image,
+  .sorting-bin[data-category-name="Plast"] ::deep .sorting-bin-image,
+  .sorting-bin[data-category-name="Metal"] ::deep .sorting-bin-image {
+    position: absolute;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    transform: translateX(-50%);
+  }
+
+  .sorting-bin[data-category-name="Pap"] ::deep .sorting-bin-image {
+    height: calc(var(--bin-height) * 1.042);
+    bottom: calc(var(--bin-height) * -0.025);
+  }
+
+  .sorting-bin[data-category-name="Plast"] ::deep .sorting-bin-image {
+    height: calc(var(--bin-height) * 1.086);
+    bottom: calc(var(--bin-height) * -0.025);
+  }
+
+  .sorting-bin[data-category-name="Metal"] ::deep .sorting-bin-image {
+    height: calc(var(--bin-height) * 1.032);
+    bottom: calc(var(--bin-height) * -0.025);
+  }
+
+/* Otto is anchored to the first bin. His forearm overlaps the left edge
+   of its lid, and his feet share the same baseline as the wheels. */
 .otto-at-bin {
   position: absolute;
   z-index: 1;
-  bottom: 0;
-  right: 84%;
+  left: calc(50% - 26 * var(--unit));
+  bottom: calc(-1.15 * var(--unit));
   display: block;
-  width: var(--otto-width);
   height: var(--otto-height);
-  object-fit: contain;
-  object-position: center bottom;
+  width: auto;
+  max-width: none;
   pointer-events: none;
   user-select: none;
 }
 
-/* Keep enough horizontal space for all three drop targets on small screens. */
-@media (max-width: 35rem) {
-  .otto-sorting-area {
-    --bin-height: clamp(4.5rem, 20vw, 7rem);
-    row-gap: 0.55rem;
-  }
-
-  .otto-speech {
-    max-width: min(100%, 21rem);
-    padding: 0.5rem 0.75rem;
-  }
-}
+/* Keep the avatar selection styling outside the active game layout. */
 .avatar-button {
   padding: 0.5rem;
   border: 3px solid #ccc;
@@ -138,3 +178,24 @@
   .avatar-button[aria-pressed="true"] {
     border-color: #356344;
   }
+
+@media (max-width: 35rem) {
+  /* Give feedback more reading space on narrow screens. */
+  .quiz-page ::deep .quiz-content:has(.otto-sorting-area) {
+    grid-template-columns: 36% minmax(0, 1fr) 20%;
+  }
+
+  .quiz-page ::deep .quiz-content .otto-speech {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.85rem;
+  }
+
+  .quiz-page ::deep [data-drag-item] {
+    padding: 0.25rem !important;
+  }
+
+    .quiz-page ::deep [data-drag-item] img {
+      max-width: 23cqi;
+      max-height: 23cqi;
+    }
+}
