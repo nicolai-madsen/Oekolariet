@@ -9,7 +9,7 @@ public sealed class ReplaceDraftHandler(
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
-    public async Task<DraftWithVersionDto> HandleAsync(Guid exhibitionId, DraftDto request, string userEmail, byte[] expectedRowVersion, CancellationToken ct)
+    public async Task<DraftWithVersion> HandleAsync(Guid exhibitionId, DraftDto request, string userEmail, byte[] expectedRowVersion, CancellationToken ct)
     {
         var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct);
         if (draft is null)
