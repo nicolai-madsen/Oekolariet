@@ -15,6 +15,12 @@ internal static class AvatarEndpoints
             .WithName("GetActiveAvatars")
             .AllowAnonymous();
 
+        // The API's fallback policy requires the Editor role for this route.
+        group.MapGet("/catalog", GetAvatarCatalogAsync)
+            .WithName("GetAvatarCatalog")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         return builder;
     }
 
@@ -24,5 +30,13 @@ internal static class AvatarEndpoints
     {
         var activeAvatars = await avatars.GetActiveAsync(ct);
         return TypedResults.Ok(activeAvatars);
+    }
+
+    private static async Task<Ok<List<AvatarCatalogEntryDto>>> GetAvatarCatalogAsync(
+        IAvatarRepository avatars,
+        CancellationToken ct)
+    {
+        var catalog = await avatars.GetCatalogAsync(ct);
+        return TypedResults.Ok(catalog);
     }
 }

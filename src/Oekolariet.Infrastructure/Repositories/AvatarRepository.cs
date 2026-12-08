@@ -11,7 +11,24 @@ internal sealed class AvatarRepository(OekolarietDbContext db) : IAvatarReposito
         return db.Avatars
             .Where(avatar => avatar.IsActive && !avatar.IsDeleted)
             .OrderBy(avatar => avatar.Key)
-            .Select(avatar => new AvatarDto(avatar.Key, avatar.Name, avatar.ImageUrl))
+            .Select(avatar => new AvatarDto(
+                avatar.Key,
+                avatar.Name,
+                avatar.ImageUrl))
+            .ToListAsync(ct);
+    }
+
+    public Task<List<AvatarCatalogEntryDto>> GetCatalogAsync(CancellationToken ct)
+    {
+        // Selected avatars appear first when the editor opens the catalog.
+        return db.Avatars
+            .Where(avatar => !avatar.IsDeleted)
+            .OrderByDescending(avatar => avatar.IsActive)
+            .ThenBy(avatar => avatar.Key)
+            .Select(avatar => new AvatarCatalogEntryDto(
+                avatar.Key,
+                avatar.ImageUrl,
+                avatar.IsActive))
             .ToListAsync(ct);
     }
 
@@ -22,7 +39,10 @@ internal sealed class AvatarRepository(OekolarietDbContext db) : IAvatarReposito
         // Keep historical avatars available even after removal from the catalog.
         return db.Avatars
             .Where(avatar => keys.Contains(avatar.Key))
-            .Select(avatar => new AvatarDto(avatar.Key, avatar.Name, avatar.ImageUrl))
+            .Select(avatar => new AvatarDto(
+                avatar.Key,
+                avatar.Name,
+                avatar.ImageUrl))
             .ToListAsync(ct);
     }
 }
