@@ -27,7 +27,7 @@
   text-align: start;
 }
 
-/* On narrower screens the bubble sits above Otto. */
+/* On narrow screens the bubble has its own row above Otto. */
 .otto-speech {
   position: relative;
   z-index: 1;
@@ -142,8 +142,6 @@
   user-select: none;
 }
 
-/* Equal side columns center Otto and the bins under the draggable item.
-   The speech bubble can change width without moving the scene. */
 @container (min-width: 76rem) {
   .otto-sorting-area {
     grid-template-columns: minmax(0, 1fr) 55rem minmax(0, 1fr);
@@ -156,27 +154,22 @@
       grid-column: 2;
       grid-row: 1;
     }
-
+  /* Anchor the bottom of the bubble above Otto's head.
+       Longer feedback grows upwards from the same point. */
   .otto-speech {
     grid-column: 1;
     grid-row: 1;
     align-self: start;
     justify-self: end;
-    /* Use the clear space beside Otto's head to bring the tail closer. */
     width: max-content;
-    max-width: min(17rem, calc(100% + 2rem));
-    margin-top: calc(5 * var(--unit));
-    transform: translateX(2rem);
+    max-width: 17rem;
+    margin: 0;
+    transform: translate(11rem, -100%);
   }
-
+    /* Point down towards Otto from the lower-right part of the bubble. */
     .otto-speech::after {
-      top: 1.4rem;
-      right: -0.4rem;
-      bottom: auto;
       left: auto;
-      border-top: 1px solid #c9c0a9;
-      border-right: 1px solid #c9c0a9;
-      border-bottom: 0;
+      right: 2rem;
     }
 }
 
