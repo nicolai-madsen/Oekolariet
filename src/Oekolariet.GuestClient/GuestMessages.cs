@@ -20,4 +20,10 @@ public static class GuestMessages
 
     public const string OfferFallbackTitle = "Tilbud";
 
+    public const string IdleTitle = "Er du der stadig?";
+
+    public const string IdleText = "Skærmen vender snart tilbage til forsiden.";
+
+    public const string IdleContinue = "Ja, fortsæt";
+
 }

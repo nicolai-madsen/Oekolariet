@@ -272,6 +272,93 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         using var draftResponse = await fixture.EditorClient.GetAsync(draftPath);
         Assert.Equal(HttpStatusCode.OK, draftResponse.StatusCode);
     }
+    [Fact]
+    public async Task PublishDraft_WithOnlyDeselectedItem_ReturnsUnprocessable_AndKeepsSelection() // ADR-0003: A draft must have at least one item selected for the quiz to be publishable
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = await CreatePlayableDraftAsync(exhibitionId);
+
+        var draft = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
+        Assert.NotNull(draft);
+
+        var game = Assert.IsType<SortingEditorGameDto>(draft.Game);
+        var item = Assert.Single(game.Items);
+        var deselectedItem = item with { IsSelectedForQuiz = false };
+
+        using var save = await fixture.EditorClient.PutAsJsonAsync(
+            path, draft with { Game = game with { Items = [deselectedItem] } });
+
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+
+        using var publish = await fixture.EditorClient.PostAsync(
+            $"{path}/publish", content: null);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, publish.StatusCode);
+
+        // A rejected publish must keep the draft, its item and its saved selection.
+        var savedDraft = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
+        Assert.NotNull(savedDraft);
+
+        var savedGame = Assert.IsType<SortingEditorGameDto>(savedDraft.Game);
+        var savedItem = Assert.Single(savedGame.Items);
+
+        Assert.Equal(item.Id, savedItem.Id);
+        Assert.False(savedItem.IsSelectedForQuiz);
+    }
+
+    [Fact]
+    public async Task PublishedQuiz_WithOneSelectedItem_OnlyAcceptsThatItem_AndCompletesAfterOneAnswer() // ADR-0003: A published quiz must have at least one item selected for the quiz to be playable
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = await CreatePlayableDraftAsync(exhibitionId);
+
+        var draft = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
+        Assert.NotNull(draft);
+
+        var game = Assert.IsType<SortingEditorGameDto>(draft.Game);
+        var selected = Assert.Single(game.Items);
+        var deselected = selected with
+        {
+            Id = Guid.NewGuid(),
+            Name = "Fravalgt genstand",
+            IsSelectedForQuiz = false
+        };
+
+        using var save = await fixture.EditorClient.PutAsJsonAsync(
+            path, draft with { Game = game with { Items = [selected, deselected] } });
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+
+        using var publish = await fixture.EditorClient.PostAsync(
+            $"{path}/publish", content: null);
+        Assert.Equal(HttpStatusCode.Created, publish.StatusCode);
+
+        using var start = await fixture.Client.PostAsJsonAsync(
+            "/api/v1/games", new StartGameRequest(exhibitionId, "odder"));
+        Assert.Equal(HttpStatusCode.Created, start.StatusCode);
+
+        var startedGame = Assert.IsType<SortingGameDto>(
+            await start.Content.ReadFromJsonAsync<GameDto>());
+
+        Assert.Equal(selected.Id, Assert.Single(startedGame.Items).Id);
+
+        var answerPath = $"/api/v1/games/{startedGame.GameId}/answers";
+
+        // A catalog item excluded from this quiz cannot be answered by ID.
+        using var rejected = await fixture.Client.PostAsJsonAsync(
+            answerPath, new AnswerRequest(deselected.Id, deselected.CorrectCategoryId));
+        Assert.Equal(HttpStatusCode.NotFound, rejected.StatusCode);
+
+        using var accepted = await fixture.Client.PostAsJsonAsync(
+            answerPath, new AnswerRequest(selected.Id, selected.CorrectCategoryId));
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        var result = await accepted.Content.ReadFromJsonAsync<AnswerResultDto>();
+        Assert.NotNull(result);
+        Assert.True(result.IsCorrect);
+        Assert.Equal(1, result.AnsweredCount);
+        Assert.Equal(1, result.TotalCount);
+        Assert.True(result.IsGameCompleted);
+    }
 
     [Fact]
     public async Task DiscardDraft_WithDraft_ReturnsNoContent_AndRemovesDraft()

@@ -1,33 +1,201 @@
+.quiz-page {
+  box-sizing: border-box;
+  container-type: inline-size;
+  padding: clamp(0.75rem, 2vw, 2rem);
+}
+
+  /* The title, timer, draggable item, scene and button share a center line. */
+  .quiz-page ::deep .quiz-content {
+    width: 100%;
+    max-width: 88rem;
+    margin-inline: auto;
+    align-items: center;
+    text-align: center;
+  }
+
+.otto-sorting-area {
+  --unit: min(1cqi, 0.55rem);
+  --bin-height: calc(24 * var(--unit));
+  --otto-height: calc(43 * var(--unit));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  row-gap: 0.75rem;
+  box-sizing: border-box;
+  width: min(100%, calc(100 * var(--unit)));
+  margin-inline: auto;
+  text-align: start;
+}
+
+/* On narrow screens the bubble has its own row above Otto. */
+.otto-speech {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(100%, 19rem);
+  padding: 0.65rem 0.95rem;
+  border: 1px solid #c9c0a9;
+  border-radius: 1.15rem;
+  background: #fffaf0;
+  color: #30291f;
+  text-align: start;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+  .otto-speech strong {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: #39533c;
+    font-size: 0.85rem;
+  }
+
+  .otto-speech span {
+    display: block;
+  }
+
+  .otto-speech::after {
+    content: "";
+    position: absolute;
+    bottom: -0.4rem;
+    left: min(45%, calc(13 * var(--unit)));
+    width: 0.7rem;
+    height: 0.7rem;
+    transform: rotate(45deg);
+    background: #fffaf0;
+    border-right: 1px solid #c9c0a9;
+    border-bottom: 1px solid #c9c0a9;
+  }
+
+/* The row includes Otto's height, keeping the button below the wheels. */
+.otto-sorting-area ::deep .quiz-bins {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--otto-height);
+  padding-inline-start: calc(18 * var(--unit));
+}
 
 .sorting-bin {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 10rem;
-  min-height: 7rem;
+  position: relative;
   display: grid;
   place-items: end center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--bin-height);
+  text-align: center;
 }
 
   .sorting-bin ::deep .sorting-bin-image {
     display: block;
     width: 100%;
-    height: clamp(7rem, 18vw, 11rem);
+    height: var(--bin-height);
     object-fit: contain;
     object-position: center bottom;
     pointer-events: none;
   }
-.quiz-page {
-  box-sizing: border-box;
-  padding: clamp(1rem, 3vw, 2rem);
+
+  /* Compensate for the transparent margins in the three seed images. */
+  .sorting-bin[data-category-name="Pap"] ::deep .sorting-bin-image,
+  .sorting-bin[data-category-name="Plast"] ::deep .sorting-bin-image,
+  .sorting-bin[data-category-name="Metal"] ::deep .sorting-bin-image {
+    position: absolute;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    transform: translateX(-50%);
+  }
+
+  .sorting-bin[data-category-name="Pap"] ::deep .sorting-bin-image {
+    height: calc(var(--bin-height) * 1.042);
+    bottom: calc(var(--bin-height) * -0.025);
+  }
+
+  .sorting-bin[data-category-name="Plast"] ::deep .sorting-bin-image {
+    height: calc(var(--bin-height) * 1.086);
+    bottom: calc(var(--bin-height) * -0.025);
+  }
+
+  .sorting-bin[data-category-name="Metal"] ::deep .sorting-bin-image {
+    height: calc(var(--bin-height) * 1.032);
+    bottom: calc(var(--bin-height) * -0.025);
+  }
+
+/* Otto's arm rests on the first bin. Drops pass through his image. */
+.otto-at-bin {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 26 * var(--unit));
+  bottom: calc(-1.15 * var(--unit));
+  display: block;
+  width: auto;
+  height: var(--otto-height);
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
 }
 
-  .quiz-page ::deep .quiz-content {
+@container (min-width: 76rem) {
+  .otto-sorting-area {
+    grid-template-columns: minmax(0, 1fr) 55rem minmax(0, 1fr);
+    grid-template-rows: auto;
     width: 100%;
-    max-width: 56rem;
-    margin-inline: auto;
-    text-align: center;
+    row-gap: 0;
   }
 
-  .quiz-page ::deep .quiz-bins {
-    width: min(100%, 38rem);
+    .otto-sorting-area ::deep .quiz-bins {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  /* Anchor the bottom of the bubble above Otto's head.
+       Longer feedback grows upwards from the same point. */
+  .otto-speech {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    width: max-content;
+    max-width: 17rem;
+    margin: 0;
+    transform: translate(11rem, -100%);
   }
+    /* Point down towards Otto from the lower-right part of the bubble. */
+    .otto-speech::after {
+      left: auto;
+      right: 2rem;
+    }
+}
+
+.avatar-button {
+  padding: 0.5rem;
+  border: 3px solid #ccc;
+  border-radius: 0.75rem;
+  background: white;
+}
+
+  .avatar-button[aria-pressed="true"] {
+    border-color: #356344;
+  }
+
+@container (max-width: 35rem) {
+  .otto-speech {
+    max-width: min(100%, 15rem);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .quiz-page ::deep [data-drag-item] {
+    padding: 0.25rem !important;
+  }
+
+    .quiz-page ::deep [data-drag-item] img {
+      max-width: 23cqi;
+      max-height: 23cqi;
+    }
+}

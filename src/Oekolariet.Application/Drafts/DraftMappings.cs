@@ -37,7 +37,15 @@ internal static class DraftMappings
             game.Intro,
             game.DurationSeconds,
             game.Categories.Select(c => c.ToDto()).ToList(),
-            game.Items.Select(i => new EditorItemDto(i.Id, i.Name, i.MediaId, i.CorrectCategoryId, i.Explanation)).ToList());
+            game.Items.Select(i => new EditorItemDto(
+                i.Id,
+                i.Name,
+                i.MediaId,
+                i.CorrectCategoryId,
+                i.Explanation)
+            {
+                IsSelectedForQuiz = i.IsSelectedForQuiz
+            }).ToList());
 
     // Handles DTO --> Domain conversion for the DraftDto back to a Draft object.
     // Only the content is mapped. ExhibitionId, BasedOnVersionId, UpdatedAt and UpdatedBy are readonly, according to api spec, so the server decides them.
@@ -64,7 +72,7 @@ internal static class DraftMappings
         (page.Id, page.Order, ParseEnum<PageLayout>(page.Layout, "layout"), page.Title, page.Body, page.MediaId);
 
     private static Tile ToDomain(this TileDto tile) =>
-        new(tile.Key,tile.ParentKey, tile.Order,tile.Title, tile.Body, tile.MediaId);
+        new(tile.Key, tile.ParentKey, tile.Order, tile.Title, tile.Body, tile.MediaId);
 
     // EditorGameDto is polymorphic, so we switch on which family member it actually is.
     private static SortingGame ToDomain(this EditorGameDto game) => game switch
@@ -74,7 +82,15 @@ internal static class DraftMappings
             Intro: s.Intro,
             DurationSeconds: s.DurationSeconds,
             Categories: s.Categories.Select(c => new Category(c.Id, c.Name, c.MediaId)).ToList(),
-            Items: s.Items.Select(i => new SortingItem(i.Id, i.Name, i.MediaId, i.CorrectCategoryId, i.Explanation)).ToList()),
+            Items: s.Items.Select(i => new SortingItem(
+                i.Id,
+                i.Name,
+                i.MediaId,
+                i.CorrectCategoryId,
+                i.Explanation)
+            {
+                IsSelectedForQuiz = i.IsSelectedForQuiz
+            }).ToList()),
         _ => throw new ValidationException($"Ukendt spiltype: {game.GetType().Name}")
     };
 
