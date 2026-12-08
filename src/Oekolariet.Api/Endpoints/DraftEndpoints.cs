@@ -27,6 +27,11 @@ internal static class DraftEndpoints
             .ProducesProblem(StatusCodes.Status412PreconditionFailed)
             .ProducesProblem(StatusCodes.Status428PreconditionRequired);
 
+        group.MapDelete("/", DiscardDraftAsync)
+            .WithName("DiscardDraft")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Deliberate action endpoint, becuase publishing a draft is a state transition, not a resource creation or update.
         // Deliberate action endpoint, because publishing a draft is a state transition, not a resource creation or update.
         group.MapPost("/publish", PublishDraftAsync)
             .WithName("PublishDraft")
@@ -102,6 +107,16 @@ internal static class DraftEndpoints
         return TypedResults.Ok(result.Draft);
     }
 
+    private static async Task<NoContent> DiscardDraftAsync(
+        Guid exhibitionId,
+        DiscardDraftHandler handler,
+        CancellationToken ct)
+    {
+        await handler.HandleAsync(exhibitionId, ct);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Created<VersionSummaryDto>> PublishDraftAsync(
     private static async Task<Results<Created<VersionSummaryDto>, ProblemHttpResult>> PublishDraftAsync(
         Guid exhibitionId,
         PublishDraftHandler handler,

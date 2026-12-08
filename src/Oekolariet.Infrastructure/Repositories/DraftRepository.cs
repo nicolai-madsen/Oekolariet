@@ -29,4 +29,12 @@ internal sealed class DraftRepository(OekolarietDbContext db) : IDraftRepository
     {
         db.Drafts.Remove(draft);
     }
+
+    // Deletes in one SQL statement and returns how many rows were deleted (0 if the draft was already gone)
+    public Task<int> DeleteByExhibitionIdAsync(Guid exhibitionId, CancellationToken ct)
+    {
+        return db.Drafts
+            .Where(d => d.ExhibitionId == exhibitionId)
+            .ExecuteDeleteAsync(ct);
+    }
 }
