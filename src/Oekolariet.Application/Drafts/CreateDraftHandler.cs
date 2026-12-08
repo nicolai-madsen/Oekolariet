@@ -3,7 +3,6 @@ using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Domain.Aggregates.Drafts;
 using Oekolariet.Domain.Content;
-using Oekolariet.Shared.Drafts;
 
 namespace Oekolariet.Application.Drafts;
 

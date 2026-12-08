@@ -276,7 +276,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     public async Task PublishDraft_WithOnlyDeselectedItem_ReturnsUnprocessable_AndKeepsSelection() // ADR-0003: A draft must have at least one item selected for the quiz to be publishable
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
-        var path = await CreatePlayableDraftAsync(exhibitionId);
+        var (path, etag) = await CreatePlayableDraftAsync(exhibitionId);
 
         var draft = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
         Assert.NotNull(draft);
@@ -285,13 +285,15 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         var item = Assert.Single(game.Items);
         var deselectedItem = item with { IsSelectedForQuiz = false };
 
-        using var save = await fixture.EditorClient.PutAsJsonAsync(
-            path, draft with { Game = game with { Items = [deselectedItem] } });
+        using var save = await PutDraftAsync(
+            path, draft with { Game = game with { Items = [deselectedItem] } }, etag);
 
         Assert.Equal(HttpStatusCode.OK, save.StatusCode);
 
-        using var publish = await fixture.EditorClient.PostAsync(
-            $"{path}/publish", content: null);
+        var savedEtag = save.Headers.ETag;
+        Assert.NotNull(savedEtag);
+
+        using var publish = await PublishDraftAsync(path, savedEtag);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, publish.StatusCode);
 
@@ -310,7 +312,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     public async Task PublishedQuiz_WithOneSelectedItem_OnlyAcceptsThatItem_AndCompletesAfterOneAnswer() // ADR-0003: A published quiz must have at least one item selected for the quiz to be playable
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
-        var path = await CreatePlayableDraftAsync(exhibitionId);
+        var (path, etag) = await CreatePlayableDraftAsync(exhibitionId);
 
         var draft = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
         Assert.NotNull(draft);
@@ -324,12 +326,14 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
             IsSelectedForQuiz = false
         };
 
-        using var save = await fixture.EditorClient.PutAsJsonAsync(
-            path, draft with { Game = game with { Items = [selected, deselected] } });
+        using var save = await PutDraftAsync(
+            path, draft with { Game = game with { Items = [selected, deselected] } }, etag);
         Assert.Equal(HttpStatusCode.OK, save.StatusCode);
 
-        using var publish = await fixture.EditorClient.PostAsync(
-            $"{path}/publish", content: null);
+        var savedEtag = save.Headers.ETag;
+        Assert.NotNull(savedEtag);
+
+        using var publish = await PublishDraftAsync(path, savedEtag);
         Assert.Equal(HttpStatusCode.Created, publish.StatusCode);
 
         using var start = await fixture.Client.PostAsJsonAsync(
