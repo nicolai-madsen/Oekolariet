@@ -11,6 +11,7 @@ using Oekolariet.Api.Auth;
 using Oekolariet.Application.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Oekolariet.Application.Media;
+using Oekolariet.Application.Avatars;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +36,7 @@ builder.Services.AddScoped<StartGameHandler>();
 builder.Services.AddScoped<SubmitAnswerHandler>();
 builder.Services.AddScoped<GetHighscoresHandler>();
 builder.Services.AddScoped<CompleteExpiredGameHandler>();
+builder.Services.AddScoped<CreateAvatarHandler>();
 
 // Media services
 builder.Services.AddScoped<UploadMediaHandler>();

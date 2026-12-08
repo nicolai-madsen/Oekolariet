@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Oekolariet.Application.Avatars;
+using Oekolariet.Domain.Aggregates.Avatars;
 using Oekolariet.Shared.Games;
 
 namespace Oekolariet.Infrastructure.Repositories;
@@ -44,5 +45,10 @@ internal sealed class AvatarRepository(OekolarietDbContext db) : IAvatarReposito
                 avatar.Name,
                 avatar.ImageUrl))
             .ToListAsync(ct);
+    }
+
+    public void Add(Avatar avatar)
+    {
+        db.Avatars.Add(avatar);
     }
 }

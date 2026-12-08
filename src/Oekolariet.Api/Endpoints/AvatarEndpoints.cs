@@ -15,11 +15,18 @@ internal static class AvatarEndpoints
             .WithName("GetActiveAvatars")
             .AllowAnonymous();
 
-        // The API's fallback policy requires the Editor role for this route.
+        // Catalog endpoints use the API's fallback policy requiring the Editor role.
         group.MapGet("/catalog", GetAvatarCatalogAsync)
             .WithName("GetAvatarCatalog")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPost("/catalog", CreateAvatarAsync)
+            .WithName("CreateCatalogAvatar")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return builder;
     }
@@ -38,5 +45,14 @@ internal static class AvatarEndpoints
     {
         var catalog = await avatars.GetCatalogAsync(ct);
         return TypedResults.Ok(catalog);
+    }
+
+    private static async Task<Created<AvatarCatalogEntryDto>> CreateAvatarAsync(
+        CreateAvatarRequest request,
+        CreateAvatarHandler handler,
+        CancellationToken ct)
+    {
+        var avatar = await handler.HandleAsync(request.MediaId, ct);
+        return TypedResults.Created((string?)null, avatar);
     }
 }

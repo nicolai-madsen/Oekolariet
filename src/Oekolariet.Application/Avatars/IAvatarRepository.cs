@@ -1,3 +1,4 @@
+using Oekolariet.Domain.Aggregates.Avatars;
 using Oekolariet.Shared.Games;
 
 namespace Oekolariet.Application.Avatars;
@@ -14,4 +15,7 @@ public interface IAvatarRepository
     Task<List<AvatarDto>> GetByKeysAsync(
         IReadOnlyCollection<string> keys,
         CancellationToken ct);
+
+    // The handler saves the new avatar through the unit of work.
+    void Add(Avatar avatar);
 }
