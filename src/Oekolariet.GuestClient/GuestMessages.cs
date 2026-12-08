@@ -12,9 +12,18 @@ public static class GuestMessages
 
     public const string NoSteps = "Rejsen for dette materiale kommer snart.";
 
+    public const string NoOffers = "Der er ingen tilbud lige nu. Kom snart igen!";
+
+    public const string OfferHasNoInfo = "Der kommer snart mere om dette tilbud.";
+
+    public const string OfferNotFound = "Det tilbud findes ikke.";
+
+    public const string OfferFallbackTitle = "Tilbud";
+
     public const string IdleTitle = "Er du der stadig?";
 
     public const string IdleText = "Skærmen vender snart tilbage til forsiden.";
 
     public const string IdleContinue = "Ja, fortsæt";
+
 }

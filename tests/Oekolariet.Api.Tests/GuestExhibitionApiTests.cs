@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Oekolariet.Domain.Content;
+using Oekolariet.Infrastructure.Seeding;
 using Oekolariet.Shared.Exhibitions;
 
 namespace Oekolariet.Api.Tests;
@@ -88,4 +90,118 @@ public sealed class GuestExhibitionApiTests(ApiTestFixture fixture)
         Assert.Equal("Indsamling", steps[0].Title);
         Assert.Equal("Nyt produkt", steps[5].Title);
     }
+
+    [Theory]
+    [InlineData("guide")]
+    [InlineData("offer")]
+    [InlineData("offer-intro")]
+    [InlineData("offer-tip")]
+    public async Task GetActiveVersion_ForSeededExhibition_ContainsAnchorThePagesNeed(string anchorKey)
+    {
+        var version = await GetActiveVersionAsync(SeedIds.Exhibition);
+
+        Assert.Single(version.Tiles, t => t.Key == anchorKey);
+    }
+
+    [Fact]
+    public async Task GetActiveVersion_ForSeededExhibition_HasUniqueTileKeys()
+    {
+        var version = await GetActiveVersionAsync(SeedIds.Exhibition);
+
+        var duplicates = version.Tiles
+            .GroupBy(t => t.Key)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key);
+
+        Assert.Empty(duplicates);
+    }
+
+    [Fact] //Will fail if the order of the offers changes in the seed data, change this test if needed 
+    public async Task GetActiveVersion_ForSeededExhibition_HasTheOffersUnderOfferInOrder()
+    {
+        var version = await GetActiveVersionAsync(SeedIds.Exhibition);
+
+        var offers = version.Tiles
+            .Where(t => t.ParentKey == "offer" && t.Key is not "offer-intro" and not "offer-tip")
+            .OrderBy(t => t.Order)
+            .Select(t => t.Key);
+
+        string[] expected = ["offer-bridge", "offer-lab", "offer-escape", "offer-shop"];
+        Assert.Equal(expected, offers);
+    }
+
+    [Fact]
+    public async Task GetActiveVersion_ForSeededExhibition_EveryParentKeyPointsToAnExistingTile()
+    {
+        var version = await GetActiveVersionAsync(SeedIds.Exhibition);
+        var keys = version.Tiles.Select(t => t.Key).ToHashSet();
+
+        var orphans = version.Tiles
+            .Where(t => t.ParentKey is not null && !keys.Contains(t.ParentKey))
+            .Select(t => $"{t.Key} -> {t.ParentKey}");
+
+        Assert.Empty(orphans);
+    }
+
+    [Fact]
+    public async Task GetActiveVersion_ForSeededExhibition_EveryTileHangsUnderAFrontPageTile()
+    {
+        var version = await GetActiveVersionAsync(SeedIds.Exhibition);
+        var byKey = version.Tiles.ToDictionary(t => t.Key);
+
+        foreach (var tile in version.Tiles)
+        {
+            var current = tile;
+            var steps = 0;
+
+            while (current.ParentKey is not null)
+            {
+                Assert.True(byKey.TryGetValue(current.ParentKey, out var parent), $"{current.Key} has no parent");
+                current = parent;
+
+                steps++;
+                Assert.True(steps <= byKey.Count, $"{tile.Key} is part of a loop");
+            }
+        }
+    }
+
+
+    [Fact]
+    public async Task GetActiveVersion_WithNewTiles_ReturnsThemUnchanged()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+
+        var parent = new Tile(NewKey(), ParentKey: null, Order: 1, NewText(), Body: null, MediaId: null);
+        var child = new Tile(NewKey(), parent.Key, Order: 2, NewText(), NewText(), MediaId: Guid.NewGuid());
+        var grandchild = new Tile(NewKey(), child.Key, Order: 3, NewText(), NewText(), MediaId: Guid.NewGuid());
+        Tile[] expected = [parent, child, grandchild];
+
+        await fixture.PublishVersionAsync(exhibitionId, ExhibitionContent.Empty with { Tiles = expected });
+
+        var version = await GetActiveVersionAsync(exhibitionId);
+
+        foreach (var tile in expected)
+        {
+            var returned = Assert.Single(version.Tiles, t => t.Key == tile.Key);
+            Assert.Equal(tile.ParentKey, returned.ParentKey);
+            Assert.Equal(tile.Order, returned.Order);
+            Assert.Equal(tile.Title, returned.Title);
+            Assert.Equal(tile.Body, returned.Body);
+            Assert.Equal(tile.MediaId, returned.MediaId);
+        }
+    }
+
+    //Helper
+
+    private async Task<ActiveVersionDto> GetActiveVersionAsync(Guid exhibitionId)
+    {
+        var version = await fixture.Client.GetFromJsonAsync<ActiveVersionDto>(
+            $"/api/v1/exhibitions/{exhibitionId}/active-version");
+
+        Assert.NotNull(version);
+        return version;
+    }
+
+    private static string NewKey() => Guid.NewGuid().ToString("N");
+    private static string NewText() => Guid.NewGuid().ToString("N");
 }
