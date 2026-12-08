@@ -1,0 +1,330 @@
+@page "/exhibitions/{ExhibitionId:guid}/tilbud"
+
+@using System.Net
+@using Oekolariet.CmsClient.Components
+@using Oekolariet.CmsClient.Services
+@using Oekolariet.Shared.Drafts
+@using Oekolariet.Shared.Exhibitions
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject DraftClient Drafts
+
+<PageTitle>RessourceCenter Vejles tilbud</PageTitle>
+
+<RadzenStack Gap="1rem" Style="max-width: 60rem;">
+    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">RessourceCenter Vejles tilbud</RadzenText>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            @_message
+        </RadzenAlert>
+    }
+
+    @if (_loading)
+    {
+        <p>Henter kladden...</p>
+    }
+    else if (_error is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            @_error
+        </RadzenAlert>
+    }
+    else if (_draft is null)
+    {
+        <RadzenCard>
+            <RadzenStack Gap="1rem">
+                <p>Der er ingen kladde for denne udstilling endnu.</p>
+                <RadzenButton Text="Opret kladde"
+                              Icon="add"
+                              Click="@CreateDraftAsync"
+                              Disabled="@_busy"
+                              Style="width: fit-content;" />
+            </RadzenStack>
+        </RadzenCard>
+    }
+    else
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center">
+            <RadzenButton Text="Gem" Icon="save" Click="@SaveAsync" Disabled="@(_busy || _uploadsInProgress > 0)" />
+            <RadzenText TextStyle="TextStyle.Caption">Gæsterne ser ændringerne, når kladden er udgivet under Kladde.</RadzenText>
+        </RadzenStack>
+
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">Tilbudssiden</RadzenText>
+
+            @if (Area is not null)
+            {
+                <RadzenFieldset Text="Områdets titel (vises på forsiden og som overskrift)">
+                    <TileFields Tile="@Area"
+                                ShowBody="false"
+                                ImageLabel="Billede på forsidens post-it"
+                                TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                </RadzenFieldset>
+            }
+
+            @if (Intro is not null)
+            {
+                <RadzenFieldset Text="Taleboble" Style="margin-top: 1rem;">
+                    <TileFields Tile="@Intro"
+                                ShowTitle="false"
+                                ImageLabel="Billede med taleboble"
+                                TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                </RadzenFieldset>
+            }
+
+            @if (Tip is not null)
+            {
+                <RadzenFieldset Text="Ottos fælles tip (bruges på tilbud uden egen Otto-tekst)" Style="margin-top: 1rem;">
+                    <TileFields Tile="@Tip"
+                                ShowTitle="false"
+                                ImageLabel="Billede med taleboble"
+                                TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                </RadzenFieldset>
+            }
+        </RadzenCard>
+
+        @foreach (var (offer, i) in Offers.Select((o, i) => (o, i)))
+        {
+            var isOpen = _openOfferKey == offer.Key;
+            var title = $"Tilbud{i + 1}";
+            var otto = OttoFor(offer);
+
+            <RadzenCard>
+                <RadzenButton Text="@title"
+                              Icon="@(isOpen ? "expand_more" : "chevron_right")"
+                              Variant="Variant.Text"
+                              Size="ButtonSize.Large"
+                              Click="@(() => ToggleOffer(offer.Key))"
+                              aria-expanded="@(isOpen ? "true" : "false")" />
+
+                @if (isOpen)
+                {
+                    <RadzenStack Gap="1rem" Style="margin-top: 1rem;">
+                        <RadzenText TextStyle="TextStyle.Overline">Kort og billede</RadzenText>
+                        <TileFields Tile="@offer"
+                                    ShowBody="false"
+                                    ImageLabel="Billede (vises på kortet og øverst på undersiden)"
+                                    TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+
+                        <RadzenText TextStyle="TextStyle.Overline" Style="margin-top: 1rem;">@($"Underside for {title}")</RadzenText>
+
+                        @if (otto is not null)
+                        {
+                            <RadzenFieldset Text="Taleboble">
+                                <TileFields Tile="@otto"
+                                            ShowTitle="false"
+                                            ImageLabel="Billede med taleboble"
+                                            TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                            </RadzenFieldset>
+                        }
+
+                        @foreach (var (box, j) in BoxesFor(offer).Select((b, j) => (b, j)))
+                        {
+                            <RadzenFieldset Text="@(j == 0 ? "Titel" : "Undertitel")">
+                                <TileFields Tile="@box"
+                                            ShowImage="false"
+                                            TileChanged="@UpdateTile" Disabled="@_busy" />
+                            </RadzenFieldset>
+                        }
+                    </RadzenStack>
+                }
+            </RadzenCard>
+        }
+    }
+</RadzenStack>
+
+@code {
+    // Same keys as OfferSelection.razor and OfferDetail.razor in the GuestClient
+    private const string AreaKey = "offer";
+    private const string IntroKey = "offer-intro";
+    private const string TipKey = "offer-tip";
+    private const string OttoSuffix = "-otto";
+
+    [Parameter]
+    public Guid ExhibitionId { get; set; }
+
+    private DraftDto? _draft;
+    private bool _loading = true;
+    private string? _error;
+    private bool _busy;
+    private string? _message;
+    private int _uploadsInProgress;
+    private string? _openOfferKey;
+
+    private TileDto? Area => _draft?.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+    private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+    private TileDto? Tip => _draft?.Tiles.FirstOrDefault(t => t.Key == TipKey);
+
+    // Same rules as the guest pages, so the editor sees what the guest sees
+    private List<TileDto> Offers =>
+        _draft is null
+            ? new List<TileDto>()
+            : _draft.Tiles
+                .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey && t.Key != TipKey)
+                .OrderBy(t => t.Order)
+                .ToList();
+
+    private TileDto? OttoFor(TileDto offer) =>
+        _draft?.Tiles.FirstOrDefault(t => t.Key == offer.Key + OttoSuffix && t.ParentKey == offer.Key);
+
+    private List<TileDto> BoxesFor(TileDto offer) =>
+        _draft!.Tiles
+            .Where(t => t.ParentKey == offer.Key && t.Key != offer.Key + OttoSuffix)
+            .OrderBy(t => t.Order)
+            .ToList();
+
+    private void ToggleOffer(string offerKey) =>
+        _openOfferKey = _openOfferKey == offerKey ? null : offerKey;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        _message = null;
+
+        try
+        {
+            _draft = await Drafts.GetAsync(ExhibitionId);
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
+
+            _error = "Kunne ikke hente kladden. Prøv igen.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CreateDraftAsync()
+    {
+        _busy = true;
+        _error = null;
+        _message = null;
+
+        try
+        {
+            _draft = await Drafts.CreateAsync(ExhibitionId);
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
+
+            // Another editor created the draft in the meantime: use theirs
+            if (ex.StatusCode == HttpStatusCode.Conflict)
+            {
+                _draft = await Drafts.GetAsync(ExhibitionId);
+                return;
+            }
+
+            _error = "Kunne ikke oprette kladden.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void UpdateTile(TileDto updatedTile)
+    {
+        if (_draft is null)
+            return;
+
+        var tiles = _draft.Tiles
+            .Select(tile => tile.Key == updatedTile.Key ? updatedTile : tile)
+            .ToList();
+
+        _draft = _draft with { Tiles = tiles };
+    }
+
+    // Reads the newest draft and only replaces the offer tiles, so changes saved on
+    // other pages are kept. Two editors on the offers at once: last save wins (AB#54)
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
+
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var latest = await Drafts.GetAsync(ExhibitionId);
+
+            if (latest is null)
+            {
+                _draft = null;
+                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
+
+            var offerKeys = Offers.Select(o => o.Key).ToHashSet();
+            var offerTiles = _draft.Tiles
+                .Where(t => t.Key == AreaKey
+                    || t.ParentKey == AreaKey
+                    || (t.ParentKey is not null && offerKeys.Contains(t.ParentKey)))
+                .ToDictionary(t => t.Key);
+
+            var tiles = latest.Tiles
+                .Select(tile => offerTiles.GetValueOrDefault(tile.Key) ?? tile)
+                .ToList();
+
+            _draft = await Drafts.ReplaceAsync(latest with { Tiles = tiles });
+            _message = "Ændringerne er gemt i kladden.";
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
+
+            if (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                _draft = null;
+                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
+
+            _message = "Kunne ikke gemme ændringerne. Prøv igen.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // A counter, because two images can upload at the same time
+    private void OnUploadingChanged(bool isUploading)
+    {
+        if (isUploading)
+        {
+            _uploadsInProgress++;
+        }
+        else
+        {
+            _uploadsInProgress--;
+        }
+    }
+
+    private async Task LoginExpiredAsync()
+    {
+        Auth.Logout();
+        await JS.InvokeVoidAsync("alert", "Dit login er udløbet. Log ind igen.");
+        Navigation.NavigateTo("/login");
+    }
+}

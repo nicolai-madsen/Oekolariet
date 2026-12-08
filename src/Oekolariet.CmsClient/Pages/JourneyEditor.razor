@@ -48,7 +48,8 @@
         @if (Intro is not null)
         {
             <RadzenCard>
-                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">Ottos velkomst</RadzenText>
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">
+                    s velkomst</RadzenText>
                 <TileFields Tile="@Intro" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
             </RadzenCard>
         }
