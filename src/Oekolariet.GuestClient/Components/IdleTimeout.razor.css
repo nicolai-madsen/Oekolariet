@@ -1,0 +1,46 @@
+.idle-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 30, 25, 0.82);
+}
+
+.idle-box {
+  max-width: 34rem;
+  padding: 2rem;
+  border-radius: 28px;
+  background: white;
+  text-align: center;
+}
+
+.idle-continue {
+  min-height: 3.8rem;
+  padding: 1rem 1.4rem;
+  border: 0;
+  border-radius: 18px;
+  background: #2f855a;
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+  .idle-continue:focus-visible {
+    outline: 4px solid #1b1b1b;
+    outline-offset: 4px;
+  }
+
+.idle-box {
+  font-family: var(--font-family, "Segoe UI"), Arial, sans-serif;
+}
+
+/* The big countdown number */
+.idle-countdown {
+  margin: 0.5rem 0 1rem;
+  color: #2f855a;
+  font-size: 3rem;
+  font-weight: 800;
+}
