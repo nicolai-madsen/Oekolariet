@@ -1,0 +1,209 @@
+@page "/tilbud/{OfferKey}"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+
+<PageTitle>@_offer?.Title</PageTitle>
+
+<main class="page-bg offer-detail-page" style="@(_version is null ? null : Exhibition.PageStyle(_version.Theme))">
+    <BackLink Path="/tilbud" />
+@if (_error is not null)
+{
+    <p class="error page-message">@_error</p>
+}
+else if (_version is null)
+{
+    <p class="page-message">@GuestMessages.Loading</p>
+}
+else
+{
+
+
+        @if (_offer is null)
+        {
+            @* Unknown key in the URL, e.g. an old link to an offer the editor has removed *@
+            <RadzenStack AlignItems="AlignItems.Center" class="page-layout">
+                <RadzenCard class="otto-bubble">
+                    <p class="bubble-text">@GuestMessages.OfferNotFound</p>
+                </RadzenCard>
+                <RadzenImage Path="@OttoImage" AlternateText="@_guide?.Title" class="otto-img" />
+            </RadzenStack>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(_offer.Title))
+            {
+                <RadzenStack AlignItems="AlignItems.Center">
+                    <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                        @_offer.Title
+                    </RadzenText>
+                </RadzenStack>
+            }
+
+            <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
+
+                @* Left: the offer on its own coloured paper *@
+                <RadzenColumn Size="12" SizeMD="7">
+                    <article class="offer-sheet">
+                        <div class="offer-paper"
+                             style="background-color: @OfferPresentation.ColorFor(_offer); clip-path: @OfferPresentation.TornEdgeFor(_offer);">
+
+                            @* The frame always keeps its place *@
+                            <figure class="offer-photo">
+                                @if (_offer.MediaId is { } imageId)
+                                {
+                                    <img src="@Exhibition.MediaUrl(imageId)" alt="@_offer.Title" />
+                                }
+                                @* No picture: show the name on a sticker. No name either: the frame stays empty, not an empty sticker *@
+                                else if (!string.IsNullOrWhiteSpace(_offer.Title))
+                                {
+                                    <span class="sticker">@_offer.Title</span>
+                                }
+                            </figure>
+
+                            @if (_boxes.Count == 0)
+                            {
+                                @* An offer without info boxes: a short note, not just an empty sheet *@
+                                <section class="offer-box">
+                                    <div class="box-note"><p>@GuestMessages.OfferHasNoInfo</p></div>
+                                </section>
+                            }
+                            else
+                            {
+                                @for (var i = 0; i < _boxes.Count; i++)
+                                {
+                                    var box = _boxes[i];
+
+                                    <section class="offer-box">
+                                        @* No title = no sticker. The box's text (Body) is still shown below *@
+                                        @if (!string.IsNullOrWhiteSpace(box.Title))
+                                        {
+                                            <h2 class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? -2 : 2)deg;">
+                                                @box.Title
+                                            </h2>
+                                        }
+
+                                        @* Plain text, not HTML: line breaks from the CMS are kept by CSS (white-space: pre-line) *@
+                                        <div class="box-note @(i % 2 == 1 ? "field" : "")">
+                                            @if (!string.IsNullOrWhiteSpace(box.Body))
+                                            {
+                                                <p>@box.Body</p>
+                                            }
+                                            @if (box.MediaId is { } boxImageId)
+                                            {
+                                                <img src="@Exhibition.MediaUrl(boxImageId)" alt="" />
+                                            }
+                                        </div>
+                                    </section>
+                                }
+                            }
+                        </div>
+                    </article>
+                </RadzenColumn>
+
+                <RadzenColumn Size="12" SizeMD="5">
+                    <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+
+                        @* No text = no bubble. Otto himself is always visible (below, outside the if) *@
+                        @if (OttoText is { } text)
+                        {
+                            <RadzenCard class="otto-bubble offer-detail-bubble">
+                                <p class="bubble-text">@text</p>
+                            </RadzenCard>
+                        }
+
+                        <RadzenImage Path="@OttoImage"
+                                     AlternateText="@_guide?.Title"
+                                     class="otto-img offer-detail-otto" />
+                    </RadzenStack>
+                </RadzenColumn>
+            </RadzenRow>
+        }
+    }
+</main>
+
+
+@code {
+    // From the URL: /tilbud/offer-lab → "offer-lab"
+    [Parameter]
+    public string OfferKey { get; set; } = string.Empty;
+
+    // Fixed keys: the contract between the content and this page. The CMS (and the seed) must use exactly these.
+    // The offer in the URL is looked up among the children of AreaKey
+    private const string AreaKey = "offer";
+    private const string IntroKey = "offer-intro";
+    private const string TipKey = "offer-tip";
+    private const string GuideKey = "guide";
+    private const string OttoSuffix = "-otto";
+
+    // Backup picture, only used when no picture is uploaded in the CMS
+    private const string DefaultOttoImage = "images/otto-walk.png";
+
+    private ActiveVersionDto? _version;
+    private string? _error;
+
+    private TileDto? _guide;
+    private TileDto? _otto;
+    private TileDto? _offer;
+    private List<TileDto> _boxes = [];
+
+    // Runs once: fetches the version
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _version = await Exhibition.GetActiveVersionAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+    }
+
+    // Runs every time the URL changes. If Blazor reuses this component for another offer
+    // (e.g. the browser's back/forward between two offers), OnInitializedAsync does NOT run again, but this does.
+    protected override void OnParametersSet()
+    {
+        if (_version is null)
+        {
+            return;
+        }
+
+        // Only a child of "offer" counts as an offer (not Otto's texts)
+        _offer = _version.Tiles.FirstOrDefault(t =>
+            t.Key == OfferKey && t.ParentKey == AreaKey && t.Key != IntroKey && t.Key != TipKey);
+
+        if (_offer is null)
+        {
+            _otto = _version.Tiles.FirstOrDefault(t => t.Key == TipKey);
+            _boxes = [];
+            return;
+        }
+
+        // This offer's own Otto ("offer-lab-otto"): the right key AND a child of this offer.
+        // If it has none, the shared one ("offer-tip")
+        var ottoKey = _offer.Key + OttoSuffix;
+        _otto = _version.Tiles.FirstOrDefault(t => t.Key == ottoKey && t.ParentKey == _offer.Key)
+            ?? _version.Tiles.FirstOrDefault(t => t.Key == TipKey);
+
+        // The info boxes: the offer's other children
+        _boxes = _version.Tiles
+            .Where(t => t.ParentKey == _offer.Key && t.Key != ottoKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    private string? OttoText =>
+        _otto?.Body is { } body && !string.IsNullOrWhiteSpace(body) ? body : null;
+
+    private string OttoImage =>
+        (_otto?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+}

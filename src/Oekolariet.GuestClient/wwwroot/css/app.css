@@ -100,6 +100,11 @@ code {
 .error {
   color: #b00020;
 }
+.page-message {
+  margin-top: 5rem;
+  text-align: center;
+  font-size: 1.25rem;
+}
 /* ─── Shared page styles (used by every module page) ─── */
 
 /* Background and font. The image can be overridden by the theme from the API (inline style) */
