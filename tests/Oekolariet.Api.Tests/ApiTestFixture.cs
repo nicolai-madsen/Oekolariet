@@ -4,12 +4,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Oekolariet.Domain.Aggregates.Avatars;
 using Oekolariet.Domain.Aggregates.Exhibitions;
 using Oekolariet.Domain.Content;
 using Oekolariet.Infrastructure;
 using Oekolariet.Shared.Auth;
 using Testcontainers.MsSql;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 
 namespace Oekolariet.Api.Tests;
@@ -49,6 +50,17 @@ public sealed class ApiTestFixture : IAsyncLifetime
 
         var login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return login!.AccessToken;
+    }
+    public async Task AddAvatarsAsync(params Avatar[] avatars) // Add avatars to the test database, for example to test that the API returns them.
+    {
+        var factory = _factory
+            ?? throw new InvalidOperationException("The test API has not started.");
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OekolarietDbContext>();
+
+        db.Set<Avatar>().AddRange(avatars);
+        await db.SaveChangesAsync();
     }
 
     public async Task<Guid> CreateUnpublishedExhibitionAsync() // Create an unpublished exhibition in the test database and return its ID.

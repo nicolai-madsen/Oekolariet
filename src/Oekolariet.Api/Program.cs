@@ -108,6 +108,7 @@ app.MapGuestExhibitionEndpoints();
 app.MapGameEndpoints();
 app.MapAuthEndpoints();
 app.MapMediaEndpoints();
+app.MapAvatarEndpoints();
 
 await app.RunAsync();
 
