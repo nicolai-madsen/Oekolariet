@@ -1,10 +1,17 @@
 
-const events = ["pointerdown", "keydown", "wheel"];
+const events = ["pointerdown","pointermove", "keydown", "wheel"]; 
 let timer = null;
 let dotNet = null;
 let timeout = 0;
+let lastReset = 0;
 
 export function reset() {
+  const now = Date.now();
+  if (now - lastReset < 1000) {
+    return
+  }
+  lastReset = now;
+
   clearTimeout(timer);
   timer = setTimeout(() => dotNet?.invokeMethodAsync("OnIdle"), timeout);
 }
