@@ -15,7 +15,9 @@
                     Change="@(body => TileChanged.InvokeAsync(Tile with { Body = body }))" />
 
     <ImagePicker MediaId="@Tile.MediaId"
-                 MediaIdChanged="@(id => TileChanged.InvokeAsync(Tile with { MediaId = id }))" />
+                 MediaIdChanged="@(id => TileChanged.InvokeAsync(Tile with { MediaId = id }))"
+                 Disabled="@Disabled"
+                 UploadingChanged="@UploadingChanged" />
 </RadzenStack>
 
 @code {
@@ -27,4 +29,8 @@
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    // Passed on from ImagePicker, so the page knows when an upload is running
+    [Parameter]
+    public EventCallback<bool> UploadingChanged { get; set; }
 }
