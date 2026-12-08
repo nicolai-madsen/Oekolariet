@@ -4,6 +4,10 @@ namespace Oekolariet.Application.Avatars;
 
 public interface IAvatarRepository
 {
+    // Returns the avatars available when a guest opens the avatar picker.
+    Task<List<AvatarDto>> GetActiveAsync(CancellationToken ct);
+
+    // Saved games can refer to avatars that have since been deselected or deleted.
     Task<List<AvatarDto>> GetByKeysAsync(
         IReadOnlyCollection<string> keys,
         CancellationToken ct);

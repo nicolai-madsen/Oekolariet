@@ -6,11 +6,20 @@ namespace Oekolariet.Infrastructure.Repositories;
 
 internal sealed class AvatarRepository(OekolarietDbContext db) : IAvatarRepository
 {
+    public Task<List<AvatarDto>> GetActiveAsync(CancellationToken ct)
+    {
+        return db.Avatars
+            .Where(avatar => avatar.IsActive && !avatar.IsDeleted)
+            .OrderBy(avatar => avatar.Key)
+            .Select(avatar => new AvatarDto(avatar.Key, avatar.Name, avatar.ImageUrl))
+            .ToListAsync(ct);
+    }
+
     public Task<List<AvatarDto>> GetByKeysAsync(
         IReadOnlyCollection<string> keys,
         CancellationToken ct)
     {
-        // Past scores still show their avatar after it is deactivated in the CMS.
+        // Keep historical avatars available even after removal from the catalog.
         return db.Avatars
             .Where(avatar => keys.Contains(avatar.Key))
             .Select(avatar => new AvatarDto(avatar.Key, avatar.Name, avatar.ImageUrl))
