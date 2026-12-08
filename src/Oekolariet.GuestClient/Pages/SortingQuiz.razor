@@ -61,11 +61,10 @@
 								@onclick="() => SelectAvatar(avatar.Key)"
 								class="avatar-button">
 							<img src="@($"images/Avatars/{avatar.FileName}")"
-								 alt=""
+								 alt="@avatar.Name"
 								 width="80"
 								 height="80"
 								 style="display: block; object-fit: contain;" />
-							<span>@avatar.Name</span>
 						</button>
 					}
 				</div>
