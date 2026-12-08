@@ -8,11 +8,14 @@
 	@if (ownEntry is not null)
 	{
 		<header style="text-align: center;">
-			<img src="@GetAvatarUrl(ownEntry.AvatarKey)"
-				 alt=""
-				 width="88"
-				 height="88"
-				 style="object-fit: contain;" />
+			@if (GetImageUrl(ownEntry.AvatarImageUrl) is string ownImageUrl)
+			{
+				<img src="@ownImageUrl"
+					 alt=""
+					 width="88"
+					 height="88"
+					 style="object-fit: contain;" />
+			}
 
 			<h1>Gæst #@ownEntry.GuestNumber</h1>
 			<p style="font-size: 1.5rem;">
@@ -59,11 +62,14 @@
 						style="@(place > TopCount ? "border-top: 2px solid #52745c;" : null)">
 						<td>@(place).</td>
 						<td>
-							<img src="@GetAvatarUrl(entry.AvatarKey)"
-								 alt=""
-								 width="44"
-								 height="44"
-								 style="object-fit: contain;" />
+							@if (GetImageUrl(entry.AvatarImageUrl) is string imageUrl)
+							{
+								<img src="@imageUrl"
+									 alt=""
+									 width="44"
+									 height="44"
+									 style="object-fit: contain;" />
+							}
 						</td>
 						<td>
 							Gæst #@entry.GuestNumber
@@ -93,9 +99,6 @@
 	[Parameter, EditorRequired]
 	public int GuestNumber { get; set; }
 
-	[Parameter, EditorRequired]
-	public Func<string, string> GetAvatarUrl { get; set; } = default!;
-
 	private const int TopCount = 5;
 
 	private List<HighscoreEntryDto> entries = [];
@@ -105,9 +108,24 @@
 	private bool isLoading;
 	private bool loadFailed;
 
-	protected override async Task OnInitializedAsync()
+	protected override Task OnInitializedAsync() => LoadScoresAsync();
+
+	private string? GetImageUrl(string? imageUrl)
 	{
-		await LoadScoresAsync();
+		if (string.IsNullOrWhiteSpace(imageUrl))
+		{
+			return null;
+		}
+
+		// Uploaded media is served by the API. Seeded images live in the GuestClient.
+		var path = imageUrl.TrimStart('/');
+
+		if (path.StartsWith("api/v1/media/", StringComparison.OrdinalIgnoreCase))
+		{
+			return new Uri(Http.BaseAddress!, path).ToString();
+		}
+
+		return imageUrl;
 	}
 
 	private async Task TogglePeriodAsync()
@@ -138,7 +156,7 @@
 			entries = await Http.GetFromJsonAsync<List<HighscoreEntryDto>>(
 				$"api/v1/games/{GameId}/highscores?period={period}") ?? [];
 
-			// Find the guest's position before limiting the list to the top five.
+			// Find the guest before limiting the table to the top five.
 			ownIndex = entries.FindIndex(entry => entry.GuestNumber == GuestNumber);
 
 			if (ownIndex >= 0)
