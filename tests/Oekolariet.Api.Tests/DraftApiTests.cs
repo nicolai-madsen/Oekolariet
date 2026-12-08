@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Oekolariet.Shared.Drafts;
 using Oekolariet.Shared.Exhibitions;
@@ -65,6 +66,25 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // Helper method: PUT a draft with an If-Match header for concurrency control
+    private async Task<HttpResponseMessage> PutDraftAsync(string path, DraftDto draft, EntityTagHeaderValue etag)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, path)
+        {
+            Content = JsonContent.Create(draft)
+        };
+        request.Headers.IfMatch.Add(etag);
+        return await fixture.EditorClient.SendAsync(request);
+    }
+
+    // Helper method: POST a draft with an If-Match header for concurrency control
+    private async Task<HttpResponseMessage> PublishDraftAsync(string draftPath, EntityTagHeaderValue etag)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{draftPath}/publish");
+        request.Headers.IfMatch.Add(etag);
+        return await fixture.EditorClient.SendAsync(request);
+    }
+
     [Fact]
     public async Task ReplaceDraft_SavesContent_AndIgnoresUpdatedByFromClient()
     {
@@ -74,6 +94,8 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         // Create a draft first (POST)
         using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
         var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        var etag = createResponse.Headers.ETag;
+        Assert.NotNull(etag); // also proves that Create sends the ETag header
         Assert.NotNull(draft);
 
         var category = new CategoryDto(Guid.NewGuid(), "Pap", MediaId: null);
@@ -92,7 +114,7 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
             Game = new SortingEditorGameDto("GameTitle", "GameIntro", 60, [category], [item])
         };
 
-        using var putResponse = await fixture.EditorClient.PutAsJsonAsync(path, request);
+        using var putResponse = await PutDraftAsync(path, request, etag);
         Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
 
         // Read it back with NEW request, so we can prove it was  saved (GET)
@@ -117,13 +139,15 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task ReplaceDraft_WithUnkownLayout_ReturnsBadRequest()
+    public async Task ReplaceDraft_WithUnknownLayout_ReturnsBadRequest()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
         var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
 
         using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
         var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        var etag = createResponse.Headers.ETag;
+        Assert.NotNull(etag);
         Assert.NotNull(draft);
 
         var request = draft with
@@ -131,37 +155,71 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
             Pages = [new PageDto(Guid.NewGuid(), 1, "6", "#ffffff", "icejjfish", null)]
         };
 
-        using var response = await fixture.EditorClient.PutAsJsonAsync(path, request);
+        using var response = await PutDraftAsync(path, request, etag);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task ReplaceDraft_WithStaleEtag_ReturnsPreconditionFailed()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
+
+        using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
+        var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        var etag = createResponse.Headers.ETag;
+        Assert.NotNull(etag);
+        Assert.NotNull(draft);
+
+        // Change the draft so the RowVersion changes and the ETag becomes stale
+        var editorA = draft with { Pages = [new PageDto(Guid.NewGuid(), 1, "TextOnly", "A", "Editor A", null)] };
+        using var putResponse1 = await PutDraftAsync(path, editorA, etag);
+        Assert.Equal(HttpStatusCode.OK, putResponse1.StatusCode);
+
+        // Try to PUT again with the stale ETag
+        var editorB = draft with { Pages = [new PageDto(Guid.NewGuid(), 1, "TextOnly", "B", "Editor B", null)] };
+        using var putResponse2 = await PutDraftAsync(path, editorB, etag);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, putResponse2.StatusCode);
+
+        var saved = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
+        Assert.NotNull(saved);
+        Assert.Equal("Editor A", Assert.Single(saved.Pages).Body);
+    }
+
     // Helper method: Create a draft with a playable game (1 category + 1 item pointing to it) and return the draft path
-    private async Task<string> CreatePlayableDraftAsync(Guid exhibitionId)
+    private async Task<(string path, EntityTagHeaderValue etag)> CreatePlayableDraftAsync(Guid exhibitionId)
     {
         var path = $"/api/v1/exhibitions/{exhibitionId}/draft";
 
         using var createResponse = await fixture.EditorClient.PostAsync(path, content: null);
         var draft = await createResponse.Content.ReadFromJsonAsync<DraftDto>();
+        var etag = createResponse.Headers.ETag;
+        Assert.NotNull(etag); // also proves that Create sends the ETag header
+
         Assert.NotNull(draft);
 
         var category = new CategoryDto(Guid.NewGuid(), "Pap", MediaId: null);
         var item = new EditorItemDto(Guid.NewGuid(), "Mælkekarton", MediaId: null, category.Id, Explanation: null);
 
-        using var putResponse = await fixture.EditorClient.PutAsJsonAsync(
-            path, draft with { Game = new SortingEditorGameDto("Sortér", "", 60, [category], [item]) });
+        using var putResponse = await PutDraftAsync(
+            path, draft with { Game = new SortingEditorGameDto("Sortér", "", 60, [category], [item]) }, etag);
+
+        var newEtag = putResponse.Headers.ETag;
+        Assert.NotNull(newEtag);
+        Assert.NotEqual(etag, newEtag); // the RowVersion changed, so the ETag must change too
         Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
 
-        return path;
+        return (path, newEtag);
     }
 
     [Fact]
     public async Task PublishDraft_WithValidDraft_ReturnsCreated_AndRemovesDraft()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
-        var draftPath = await CreatePlayableDraftAsync(exhibitionId);
+        var (draftPath, etag) = await CreatePlayableDraftAsync(exhibitionId);
 
-        using var response = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+        using var response = await PublishDraftAsync(draftPath, etag);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var version = await response.Content.ReadFromJsonAsync<VersionSummaryDto>();
@@ -182,8 +240,13 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     public async Task PublishDraft_WithoutDraft_ReturnsNotFound()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var draftPath = $"/api/v1/exhibitions/{exhibitionId}/draft";
 
-        using var response = await fixture.EditorClient.PostAsync($"/api/v1/exhibitions/{exhibitionId}/draft/publish", content: null);
+        // No draft = no real ETag. A well-formed fake one gets us past the 428 check,
+        // so we actually test the handler's 404
+        var fakeEtag = new EntityTagHeaderValue("\"AAAAAAAAAAA=\"");
+
+        using var response = await PublishDraftAsync(draftPath, fakeEtag);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -198,7 +261,10 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         using var createResponse = await fixture.EditorClient.PostAsync(draftPath, content: null);
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
 
-        using var response = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+        var etag = createResponse.Headers.ETag;
+        Assert.NotNull(etag);
+
+        using var response = await PublishDraftAsync(draftPath, etag);
 
         Assert.Equal((HttpStatusCode)422, response.StatusCode);
 
@@ -265,9 +331,9 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
     public async Task DiscardDraft_KeepsActiveVersion()
     {
         var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
-        var draftPath = await CreatePlayableDraftAsync(exhibitionId);
+        var (draftPath, etag) = await CreatePlayableDraftAsync(exhibitionId);
 
-        using var publishResponse = await fixture.EditorClient.PostAsync($"{draftPath}/publish", content: null);
+        using var publishResponse = await PublishDraftAsync(draftPath, etag);
         var published = await publishResponse.Content.ReadFromJsonAsync<VersionSummaryDto>();
         Assert.NotNull(published);
 

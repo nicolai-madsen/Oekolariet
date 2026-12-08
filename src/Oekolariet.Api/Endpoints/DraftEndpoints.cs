@@ -31,7 +31,6 @@ internal static class DraftEndpoints
             .WithName("DiscardDraft")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        // Deliberate action endpoint, becuase publishing a draft is a state transition, not a resource creation or update.
         // Deliberate action endpoint, because publishing a draft is a state transition, not a resource creation or update.
         group.MapPost("/publish", PublishDraftAsync)
             .WithName("PublishDraft")
@@ -70,6 +69,7 @@ internal static class DraftEndpoints
         return TypedResults.Ok(result.Draft);
     }
 
+    // Replaces the the content of an existing draft with new content.
     // The body is the content, the editor comes from JWT.
     // Sends ETag headers to keep track of RowVersions
     private static async Task<Results<Ok<DraftDto>, ProblemHttpResult>> ReplaceDraftAsync(
@@ -116,7 +116,6 @@ internal static class DraftEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Created<VersionSummaryDto>> PublishDraftAsync(
     private static async Task<Results<Created<VersionSummaryDto>, ProblemHttpResult>> PublishDraftAsync(
         Guid exhibitionId,
         PublishDraftHandler handler,

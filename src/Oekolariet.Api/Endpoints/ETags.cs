@@ -1,6 +1,6 @@
 namespace Oekolariet.Api.Endpoints;
 
-// Formats RowVersion as a HTTP ETag
+// Formats RowVersion as an HTTP ETag
 internal static class ETags
 {
     public static string From(byte[] rowVersion) =>

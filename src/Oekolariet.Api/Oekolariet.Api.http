@@ -177,8 +177,10 @@ If-Match: "not-a-rowversion"
 ### CMS: Publish Draft (expected 201, VersionNumber +1. Run "Create Draft" first tho
 POST {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft/publish
 Authorization: Bearer {{login.response.body.$.accessToken}}
+If-Match: {{getDraft.response.headers.ETag}}
 
 
 ### Cms: Publish without a draft (expected 404)
 POST {{baseUrl}}/api/v1/exhibitions/{{exhibitionId}}/draft/publish
 Authorization: Bearer {{login.response.body.$.accessToken}}
+If-Match: {{getDraft.response.headers.ETag}}
