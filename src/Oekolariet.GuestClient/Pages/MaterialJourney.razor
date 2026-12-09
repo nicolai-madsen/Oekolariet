@@ -99,7 +99,9 @@ else
             <div class="video-overlay" @onclick="CloseVideo">
                 <div class="video-popup" @onclick:stopPropagation="true">
                     <h2>@_selectedMaterial.Title</h2>
-
+					<iframe src="https://www.youtube-nocookie.com/embed/8Prg00G7MFo"
+							title="@_selectedMaterial.Title"
+							allowfullscreen></iframe>
                     @if (_videoMissing)
                     {
                         <p>Video kommer snart</p>
