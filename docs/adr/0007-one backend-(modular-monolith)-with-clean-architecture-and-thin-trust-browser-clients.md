@@ -1,4 +1,4 @@
-# ADR-0007: One backend (modular monolith) with Clean Architecture and thin-trust browser clients
+# ADR-0007:One backend (modular monolith) with Clean Architecture and thin trust browser clients
 
 **Status:** Accepted
 
