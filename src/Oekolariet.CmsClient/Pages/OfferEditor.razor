@@ -151,7 +151,6 @@
     // Same keys as OfferSelection.razor and OfferDetail.razor in the GuestClient
     private const string AreaKey = "offer";
     private const string IntroKey = "offer-intro";
-    private const string TipKey = "offer-tip";
     private const string OttoSuffix = "-otto";
 
     [Parameter]
@@ -180,7 +179,7 @@
         _draft is null
             ? new List<TileDto>()
             : _draft.Tiles
-                .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey && t.Key != TipKey)
+                .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
                 .OrderBy(t => t.Order)
                 .ToList();
 

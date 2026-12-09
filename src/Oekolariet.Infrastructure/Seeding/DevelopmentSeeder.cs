@@ -96,10 +96,6 @@ internal static class DevelopmentSeeder
                 Body: "På RessourceCenter Vejle kan du opleve, undersøge og lære mere om affald, ressourcer, genbrug og genanvendelse.",
                 MediaId: null),
 
-            // Otto on an offer's page, if the offer has no Otto of its own ("-otto" child)
-            new Tile("offer-tip", ParentKey: "offer", Order: 0, "Otto anbefaler",
-                Body: "Tryk på »Tilbage«, hvis du vil se et af de andre tilbud!", MediaId: null),
-
             // Læringsbroen
             new Tile("offer-bridge", ParentKey: "offer", Order: 1, "Læringsbroen", Body: null, MediaId: null),
 
