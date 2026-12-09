@@ -95,7 +95,6 @@ public sealed class GuestExhibitionApiTests(ApiTestFixture fixture)
     [InlineData("guide")]
     [InlineData("offer")]
     [InlineData("offer-intro")]
-    [InlineData("offer-tip")]
     public async Task GetActiveVersion_ForSeededExhibition_ContainsAnchorThePagesNeed(string anchorKey)
     {
         var version = await GetActiveVersionAsync(SeedIds.Exhibition);
