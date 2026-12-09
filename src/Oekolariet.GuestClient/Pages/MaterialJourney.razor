@@ -102,9 +102,10 @@ else
 
 					@if (_selectedMaterial.VideoId is { } videoId)
 					{
-						<iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}")"
+						<iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&mute=1&rel=0")"
 								title="@_selectedMaterial.Title"
-								allowfullscreen></iframe>
+								allowfullscreen
+								allow="autoplay; encrypted-media; picture-in-picture"></iframe>
 					}
 					else if (_videoMissing)
 					{

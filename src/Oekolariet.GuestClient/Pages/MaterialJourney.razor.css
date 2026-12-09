@@ -21,7 +21,15 @@
   align-items: center;
 }
 
-  .video-popup video {
+  .video-popup video,
+  .video-popup iframe {
     width: 100%;
+    max-height: 70vh;
     border-radius: 0.5rem;
+  }
+
+  /* An iframe has no natural size like <video>. 16:9 fits normal videos; shorts get side bars */
+  .video-popup iframe {
+    aspect-ratio: 16 / 9;
+    border: 0;
   }

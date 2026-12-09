@@ -76,7 +76,7 @@ internal static class DevelopmentSeeder
 
             // A material on the journey page
             new Tile("journey-aluminium", ParentKey: "journey", Order: 1, "Aluminium",
-                Body: "Kom med! Vi følger en tom dåse hele vejen.", MediaId: null, VideoId: "IaT9WWQA3pM"),
+                Body: "Kom med! Vi følger en tom dåse hele vejen.", MediaId: null, VideoId: null),
 
             // The steps of the aluminium journey (Body = what Otto says)
             new Tile("journey-aluminium-1", ParentKey: "journey-aluminium", Order: 1, "Indsamling",
