@@ -123,7 +123,7 @@ paths:
               schema: { $ref: "#/components/schemas/AnswerResultDto" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict", "The item is already answered, or the game has expired (past expiresAt)" }
+        "409": { $ref: "#/components/responses/Conflict", description: "The item is already answered, or the game has expired (past expiresAt)" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /games/{gameId}/result:
@@ -666,6 +666,14 @@ components:
         title: { type: string }
         body: { type: [string, "null"], maxLength: 2000 }
         mediaId: { type: [string, "null"], format: uuid }
+        videoId:
+          type: [string, "null"]
+          pattern: "^[A-Za-z0-9_-]{11}$"
+          description: >-
+            YouTube video id (the 11 characters after "watch?v=" or "/shorts/"), not the full URL.
+            Only used on material tiles under "journey". The guest client builds the
+            youtube-nocookie.com embed URL from it.
+          example: 8Prg00G7MFo
 
     GameType:
       type: string
