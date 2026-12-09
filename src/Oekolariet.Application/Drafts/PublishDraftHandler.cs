@@ -2,6 +2,7 @@ using Oekolariet.Application.Common;
 using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Shared.Exhibitions;
+using Oekolariet.Domain.Content;
 
 namespace Oekolariet.Application.Drafts;
 
@@ -26,7 +27,9 @@ public sealed class PublishDraftHandler(
 
         drafts.SetExpectedRowVersion(draft, expectedRowVersion);
 
-        var errors = draft.Content.Game.ValidateForPublish();
+        var errors = draft.Content.Game.ValidateForPublish()
+            .Concat(TileValidator.ValidateForPublish(draft.Content.Tiles))
+            .ToList();
         if (errors.Count > 0)
         {
             throw new UnprocessableException(errors);
