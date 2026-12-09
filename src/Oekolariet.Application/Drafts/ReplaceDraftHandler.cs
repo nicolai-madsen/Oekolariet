@@ -9,13 +9,15 @@ public sealed class ReplaceDraftHandler(
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
-    public async Task<DraftDto> HandleAsync(Guid exhibitionId, DraftDto request, string userEmail, CancellationToken ct)
+    public async Task<DraftWithVersion> HandleAsync(Guid exhibitionId, DraftDto request, string userEmail, byte[] expectedRowVersion, CancellationToken ct)
     {
         var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct);
         if (draft is null)
         {
             throw new NotFoundException("Kladde", exhibitionId);
         }
+
+        drafts.SetExpectedRowVersion(draft, expectedRowVersion);
 
         // DTO to domain model conversion
         var content = request.ToContent();
@@ -25,6 +27,6 @@ public sealed class ReplaceDraftHandler(
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        return draft.ToDto();
+        return draft.ToResult();
     }
 }

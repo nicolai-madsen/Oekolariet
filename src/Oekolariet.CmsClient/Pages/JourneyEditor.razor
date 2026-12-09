@@ -117,7 +117,8 @@
 
         try
         {
-            _draft = await Drafts.GetAsync(ExhibitionId);
+            // This page only needs the draft, it fetches a fresh ETag on save, compared to DraftEditor (inferioritas)
+            _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
         }
         catch (HttpRequestException ex)
         {
@@ -148,9 +149,10 @@
         _draft = _draft with { Tiles = tiles };
     }
 
-    // Reads the newest draft first and only replaces the journey tiles,
-    // so changes saved on other pages (e.g. the quiz) are kept.
-    // Journey text changed in another tab at the same time: last save wins, until ETag/If-Match (AB#54)
+
+    // Fetches the newest draft and merges ONLY the journey tiles into it, so changes from other pages (quiz) are kept.
+    // Two tabs editing journey text at the same time, will result in last save wins (accepted tradeoff for current version).
+    // The ETag from the fresh GET only protects the merge itself (see 412 catch below)
     private async Task SaveAsync()
     {
         if (_draft is null)
@@ -176,11 +178,12 @@
                     || Materials.Any(m => m.Key == t.ParentKey))
                 .ToList();
 
-            var tiles = latest.Tiles
+            var tiles = latest.Draft.Tiles
                 .Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
                 .ToList();
 
-            _draft = await Drafts.ReplaceAsync(latest with { Tiles = tiles });
+            var saved = await Drafts.ReplaceAsync(latest.Draft with { Tiles = tiles }, latest.ETag);
+            _draft = saved.Draft;
             _message = "Ændringerne er gemt i kladden.";
         }
         catch (HttpRequestException ex)
@@ -195,6 +198,13 @@
             {
                 _draft = null;
                 _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
+
+            if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                // Someone saved in the few milliseconds between GET and PUT. 
+                _message = "Kladden blev ændret samtidig. Prøv at gemme den igen.";
                 return;
             }
 

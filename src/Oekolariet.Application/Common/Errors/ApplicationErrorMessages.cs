@@ -9,6 +9,7 @@ internal static class ApplicationErrorMessages
     public const string FileEmpty = "Filen er tom.";
     public const string FileTooLarge = "Billedet må højst være 5 MB.";
     public const string FileTypeNotSupported = "Filen skal være PNG, JPEG eller WebP.";
+    public const string DraftWasChangedBySomeoneElse = "Kladden er ændret af en anden. Hent kladden igen, og læg dine ændringer ind på ny.";
 
     public static string ActiveVersionMissing(Guid versionId) =>
     $"Aktiv version {versionId} mangler i databasen.";
