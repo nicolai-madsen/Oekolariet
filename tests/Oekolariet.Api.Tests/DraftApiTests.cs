@@ -454,5 +454,30 @@ public sealed class DraftApiTests(ApiTestFixture fixture)
         Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.NoContent);
         Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task PublishDraft_WithOrphanTile_ReturnsUnprocessable_AndKeepsDraft()
+    {
+        var exhibitionId = await fixture.CreateUnpublishedExhibitionAsync();
+        var (path, etag) = await CreatePlayableDraftAsync(exhibitionId);
+
+        var draft = await fixture.EditorClient.GetFromJsonAsync<DraftDto>(path);
+        Assert.NotNull(draft);
+
+        var orphan = new TileDto("orphan", "does-not-exist", 1, "Forældreløs", null, null);
+
+        using var save = await PutDraftAsync(path, draft with { Tiles = [.. draft.Tiles, orphan] }, etag);
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode); // saving an unfinished draft is allowed
+
+        var savedEtag = save.Headers.ETag;
+        Assert.NotNull(savedEtag);
+
+        using var publish = await PublishDraftAsync(path, savedEtag);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, publish.StatusCode);
+
+        using var draftResponse = await fixture.EditorClient.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, draftResponse.StatusCode);
+    }
 }
 
