@@ -89,6 +89,13 @@
                     <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">@material.Title</RadzenText>
                     <TileFields Tile="@material" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
 
+					<RadzenLabel Text="YouTube video-id" Component="@($"video-{material.Key}")" />
+					<RadzenTextBox Name="@($"video-{material.Key}")"
+								   Value="@material.VideoId"
+								   Placeholder="fx 8Prg00G7MFo"
+								   Disabled="@_busy"
+								   Change="@(videoId => UpdateTile(material with { VideoId = videoId }))" />
+
                     @foreach (var step in StepsFor(material))
                     {
                         <RadzenFieldset Text="@step.Title" Style="margin-top: 1rem;">
