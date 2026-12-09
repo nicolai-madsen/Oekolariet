@@ -121,7 +121,7 @@
     }
 </RadzenStack>
 
-@code {
+    @code {
     // Same keys as OfferSelection.razor and OfferDetail.razor in the GuestClient
     private const string AreaKey = "offer";
     private const string IntroKey = "offer-intro";
@@ -171,7 +171,7 @@
 
         try
         {
-            _draft = await Drafts.GetAsync(ExhibitionId);
+            _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
         }
         catch (HttpRequestException ex)
         {
@@ -197,7 +197,7 @@
 
         try
         {
-            _draft = await Drafts.CreateAsync(ExhibitionId);
+            _draft = (await Drafts.CreateAsync(ExhibitionId))?.Draft;
         }
         catch (HttpRequestException ex)
         {
@@ -210,7 +210,7 @@
             // Another editor created the draft in the meantime: use theirs
             if (ex.StatusCode == HttpStatusCode.Conflict)
             {
-                _draft = await Drafts.GetAsync(ExhibitionId);
+                _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
                 return;
             }
 
@@ -262,11 +262,13 @@
                     || (t.ParentKey is not null && offerKeys.Contains(t.ParentKey)))
                 .ToDictionary(t => t.Key);
 
-            var tiles = latest.Tiles
+            var tiles = latest.Draft.Tiles
                 .Select(tile => offerTiles.GetValueOrDefault(tile.Key) ?? tile)
                 .ToList();
 
-            _draft = await Drafts.ReplaceAsync(latest with { Tiles = tiles });
+            // The ETag from the fresh GET: the server rejects the save (412) if someone saved in between
+            var saved = await Drafts.ReplaceAsync(latest.Draft with { Tiles = tiles }, latest.ETag);
+            _draft = saved.Draft;
             _message = "Ændringerne er gemt i kladden.";
         }
         catch (HttpRequestException ex)
@@ -281,6 +283,11 @@
             {
                 _draft = null;
                 _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                return;
+            }
+            if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                _message = "Kladden blev ændret samtidig. Prøv igen.";
                 return;
             }
 
