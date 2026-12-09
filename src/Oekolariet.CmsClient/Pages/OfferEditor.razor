@@ -290,69 +290,15 @@
         if (_draft is null)
             return;
 
-        var toRemove = new HashSet<string> { key };
-        bool foundMore;
-
-        do
-        {
-            foundMore = false;
-            foreach (var tile in _draft.Tiles)
-            {
-                if (tile.ParentKey is not null && toRemove.Contains(tile.ParentKey) && toRemove.Add(tile.Key))
-                    foundMore = true;
-            }
-        } while (foundMore);
+        var toRemove = DraftTileMerger.KeyWithDescendants(_draft.Tiles, key);
 
         _deletedKeys.UnionWith(toRemove);
         _draft = _draft with { Tiles = _draft.Tiles.Where(t => !toRemove.Contains(t.Key)).ToList() };
     }
-    
-    // Takes the newest tiles from the server and puts in ONLY what this editor changed:
-    // edited fields, deleted tiles and new tiles. Other editors' changes are kept
-    private List<TileDto> MergeChangesInto(DraftDto latest)
-    {
-        var mine = _draft!.Tiles.ToDictionary(t => t.Key);
-        var serverKeys = latest.Tiles.Select(t => t.Key).ToHashSet();
 
-        var merged = latest.Tiles
-            .Where(server => !_deletedKeys.Contains(server.Key))
-            .Select(server =>
-            {
-                if (!mine.TryGetValue(server.Key, out var local)
-                    || !_baseline.TryGetValue(server.Key, out var original))
-                {
-                    return server;
-                }
-
-                return server with
-                {
-                    Title = local.Title != original.Title ? local.Title : server.Title,
-                    Body = local.Body != original.Body ? local.Body : server.Body,
-                    MediaId = local.MediaId != original.MediaId ? local.MediaId : server.MediaId
-                };
-            })
-            .ToList();
-
-        // New tiles added on this page are not on the server yet
-        merged.AddRange(_draft.Tiles.Where(t => !serverKeys.Contains(t.Key)));
-
-        return RemoveOrphans(merged);
-    }
-
-    // A tile whose parent is gone would never be shown. Remove it before saving
-    private static List<TileDto> RemoveOrphans(List<TileDto> tiles)
-    {
-        while (true)
-        {
-            var keys = tiles.Select(t => t.Key).ToHashSet();
-            var kept = tiles.Where(t => t.ParentKey is null || keys.Contains(t.ParentKey)).ToList();
-
-            if (kept.Count == tiles.Count)
-                return kept;
-
-            tiles = kept;
-        }
-    }
+    // Only this editor's changes go into the newest draft (see DraftTileMerger)
+    private List<TileDto> MergeChangesInto(DraftDto latest) =>
+        DraftTileMerger.Merge(latest.Tiles, _draft!.Tiles, _baseline, _deletedKeys);
 
     private async Task SaveAsync()
     {
