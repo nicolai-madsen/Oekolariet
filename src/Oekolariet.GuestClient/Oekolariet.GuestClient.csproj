@@ -17,8 +17,4 @@
     <ProjectReference Include="..\Oekolariet.Shared\Oekolariet.Shared.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="wwwroot\videos\" />
-  </ItemGroup>
-
 </Project>
