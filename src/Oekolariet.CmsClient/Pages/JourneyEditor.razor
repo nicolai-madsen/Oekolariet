@@ -10,66 +10,96 @@
 @inject IJSRuntime JS
 @inject DraftClient Drafts
 
-<PageTitle>Materialernes rejse</PageTitle>
+<PageTitle>Kladde – Materialernes rejse</PageTitle>
 
-<RadzenStack Gap="1rem" Style="max-width: 60rem;">
-    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">Materialernes rejse</RadzenText>
+<div class="draft-editor">
+    @* Same header as the Kladde page: title, last change, Gem and Udgiv *@
+    <header class="editor-header">
+        <div>
+            <h1>Kladde – Materialernes rejse</h1>
 
-    @* Outside the draft block, so the message is still shown when the draft is gone *@
-    @if (_message is not null)
-    {
-        <RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
-            @_message
-        </RadzenAlert>
-    }
+            @if (_draft is not null)
+            {
+                <p class="meta">
+                    Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy
+                </p>
+            }
+        </div>
 
-    @if (_loading)
-    {
-        <p>Henter kladden...</p>
-    }
-    else if (_error is not null)
-    {
-        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
-            @_error
-        </RadzenAlert>
-    }
-    else if (_draft is null)
-    {
-        @* Drafts are only created and published on the Kladde page *@
-        <p>Der er ingen kladde endnu. Opret den under <a href="@($"exhibitions/{ExhibitionId}/draft")">Kladde</a>.</p>
-    }
-    else
-    {
-        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center">
-            <RadzenButton Text="Gem" Icon="save" Click="@SaveAsync" Disabled="@(_busy || _uploadsInProgress > 0)" />
-            <RadzenText TextStyle="TextStyle.Caption">Gæsterne ser ændringerne, når kladden er udgivet under Kladde.</RadzenText>
-        </RadzenStack>
-
-        @if (Intro is not null)
+        @if (_draft is not null)
         {
-            <RadzenCard>
-                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">
-                    s velkomst</RadzenText>
-                <TileFields Tile="@Intro" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
-            </RadzenCard>
+            <div class="actions">
+                <RadzenButton Text="Gem kladde"
+                              Icon="save"
+                              Click="@SaveAsync"
+                              Disabled="@ActionsDisabled" />
+
+                <RadzenButton Text="Udgiv"
+                              Icon="publish"
+                              ButtonStyle="ButtonStyle.Success"
+                              Click="@PublishAsync"
+                              Disabled="@ActionsDisabled" />
+            </div>
+        }
+    </header>
+
+    <RadzenStack Gap="1rem">
+        @* Outside the draft block, so the message is still shown when the draft is gone *@
+        @if (_message is not null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+                @_message
+            </RadzenAlert>
         }
 
-        @foreach (var material in Materials)
+        @if (_loading)
         {
-            <RadzenCard>
-                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">@material.Title</RadzenText>
-                <TileFields Tile="@material" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
-
-                @foreach (var step in StepsFor(material))
-                {
-                    <RadzenFieldset Text="@step.Title" Style="margin-top: 1rem;">
-                        <TileFields Tile="@step" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
-                    </RadzenFieldset>
-                }
-            </RadzenCard>
+            <p>Henter kladden...</p>
         }
-    }
-</RadzenStack>
+        else if (_error is not null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+                @_error
+            </RadzenAlert>
+        }
+        else if (_draft is null)
+        {
+            @* Lets the editor create the draft from this page too *@
+            <CreateDraftPanel ExhibitionId="@ExhibitionId"
+                              DraftReady="@(result => { _draft = result.Draft; _message = null; })"
+                              LoginExpired="@LoginExpiredAsync" />
+        }
+        else
+        {
+            <p class="hint">
+                Gæsterne ser ændringerne, når kladden er udgivet. Udgiv udgiver hele kladden (også forsiden og quizzen).
+            </p>
+
+            @if (Intro is not null)
+            {
+                <RadzenCard>
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">Ottos velkomst</RadzenText>
+                    <TileFields Tile="@Intro" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                </RadzenCard>
+            }
+
+            @foreach (var material in Materials)
+            {
+                <RadzenCard>
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">@material.Title</RadzenText>
+                    <TileFields Tile="@material" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+
+                    @foreach (var step in StepsFor(material))
+                    {
+                        <RadzenFieldset Text="@step.Title" Style="margin-top: 1rem;">
+                            <TileFields Tile="@step" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
+                        </RadzenFieldset>
+                    }
+                </RadzenCard>
+            }
+        }
+    </RadzenStack>
+</div>
 
 @code {
     // Same keys as MaterialJourney.razor in the GuestClient
@@ -87,6 +117,9 @@
 
     // How many images are uploading right now. "Gem" waits until this is 0
     private int _uploadsInProgress;
+
+    // Gem and Udgiv wait while saving or while an image is uploading
+    private bool ActionsDisabled => _busy || _uploadsInProgress > 0;
 
     // Otto's welcome text on the journey page
     private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
@@ -118,7 +151,8 @@
 
         try
         {
-            _draft = await Drafts.GetAsync(ExhibitionId);
+            // This page only needs the draft, it fetches a fresh ETag on save, compared to DraftEditor (inferioritas)
+            _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
         }
         catch (HttpRequestException ex)
         {
@@ -149,12 +183,35 @@
         _draft = _draft with { Tiles = tiles };
     }
 
-    // Reads the newest draft first and only replaces the journey tiles,
-    // so changes saved on other pages (e.g. the quiz) are kept.
-    // Journey text changed in another tab at the same time: last save wins, until ETag/If-Match (AB#54)
+    // Fetches the newest draft and merges ONLY the journey tiles into it, so changes from other pages (quiz) are kept.
+    // Two tabs editing journey text at the same time, will result in last save wins (accepted tradeoff for current version).
+    // The ETag from the fresh GET only protects the merge itself (see 412 in HandleErrorAsync)
+    // Returns null if the draft is gone (published or discarded in another tab)
+    private async Task<DraftWithETag?> WithNewestDraftAsync(DraftDto draft)
+    {
+        var latest = await Drafts.GetAsync(ExhibitionId);
+
+        if (latest is null)
+        {
+            return null;
+        }
+
+        var journeyTiles = draft.Tiles
+            .Where(t => t.Key == IntroKey
+                || t.ParentKey == AreaKey
+                || Materials.Any(m => m.Key == t.ParentKey))
+            .ToList();
+
+        var tiles = latest.Draft.Tiles
+            .Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
+            .ToList();
+
+        return new DraftWithETag(latest.Draft with { Tiles = tiles }, latest.ETag);
+    }
+
     private async Task SaveAsync()
     {
-        if (_draft is null)
+        if (_draft is null || ActionsDisabled)
             return;
 
         _busy = true;
@@ -162,49 +219,97 @@
 
         try
         {
-            var latest = await Drafts.GetAsync(ExhibitionId);
+            var toSave = await WithNewestDraftAsync(_draft);
 
-            if (latest is null)
+            if (toSave is null)
             {
-                _draft = null;
-                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+                DraftGone();
                 return;
             }
 
-            var journeyTiles = _draft.Tiles
-                .Where(t => t.Key == IntroKey
-                    || t.ParentKey == AreaKey
-                    || Materials.Any(m => m.Key == t.ParentKey))
-                .ToList();
-
-            var tiles = latest.Tiles
-                .Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
-                .ToList();
-
-            _draft = await Drafts.ReplaceAsync(latest with { Tiles = tiles });
+            var saved = await Drafts.ReplaceAsync(toSave.Draft, toSave.ETag);
+            _draft = saved.Draft;
             _message = "Ændringerne er gemt i kladden.";
         }
         catch (HttpRequestException ex)
         {
-            if (ex.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                await LoginExpiredAsync();
-                return;
-            }
-
-            if (ex.StatusCode == HttpStatusCode.NotFound)
-            {
-                _draft = null;
-                _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
-                return;
-            }
-
-            _message = "Kunne ikke gemme ændringerne. Prøv igen.";
+            await HandleErrorAsync(ex, "Kunne ikke gemme ændringerne. Prøv igen.");
         }
         finally
         {
             _busy = false;
         }
+    }
+
+    // Saves the journey tiles into the newest draft and then publishes the whole draft,
+    // the same way as "Udgiv" on the Kladde page
+    private async Task PublishAsync()
+    {
+        if (_draft is null || ActionsDisabled)
+            return;
+
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var toPublish = await WithNewestDraftAsync(_draft);
+
+            if (toPublish is null)
+            {
+                DraftGone();
+                return;
+            }
+
+            // Publish uses the draft on the SERVER, so save first. The save gives a new ETag for publish
+            var saved = await Drafts.ReplaceAsync(toPublish.Draft, toPublish.ETag);
+            var version = await Drafts.PublishAsync(ExhibitionId, saved.ETag);
+
+            // The server removed the draft, so we do the same here
+            _draft = null;
+            _message = $"Version {version.VersionNumber} er udgivet.";
+        }
+        catch (HttpRequestException ex)
+        {
+            await HandleErrorAsync(ex, "Kunne ikke udgive kladden. Prøv igen.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // 401: log out. 404: the draft is gone. 412: someone saved at the same moment.
+    // Otherwise show the message. The typed text is kept, so the editor can just try again
+    private async Task HandleErrorAsync(HttpRequestException ex, string fallbackMessage)
+    {
+        if (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await LoginExpiredAsync();
+            return;
+        }
+
+        if (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            DraftGone();
+            return;
+        }
+
+        if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            // Someone saved in the few milliseconds between our GET and PUT
+            _message = "Kladden blev ændret samtidig. Prøv igen.";
+            return;
+        }
+
+        _message = fallbackMessage;
+    }
+
+    // The draft was published or discarded somewhere else. Close the editor and show why
+    private void DraftGone()
+    {
+        _draft = null;
+        _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
     }
 
     // Called by every ImagePicker on the page when an upload starts or ends.

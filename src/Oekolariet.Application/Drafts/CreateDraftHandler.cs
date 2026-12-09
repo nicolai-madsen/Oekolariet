@@ -3,7 +3,6 @@ using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Domain.Aggregates.Drafts;
 using Oekolariet.Domain.Content;
-using Oekolariet.Shared.Drafts;
 
 namespace Oekolariet.Application.Drafts;
 
@@ -14,7 +13,7 @@ public sealed class CreateDraftHandler(
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
-    public async Task<DraftDto> HandleAsync(Guid exhibitionId, string userEmail, CancellationToken ct)
+    public async Task<DraftWithVersion> HandleAsync(Guid exhibitionId, string userEmail, CancellationToken ct)
     {
         // Find the exhibition (archived counts as deleted)
         var exhibition = await exhibitions.GetByIdAsync(exhibitionId, ct);
@@ -47,6 +46,6 @@ public sealed class CreateDraftHandler(
         drafts.Add(draft);
         await unitOfWork.SaveChangesAsync(ct);
 
-        return draft.ToDto();
+        return draft.ToResult();
     }
 }

@@ -1,11 +1,20 @@
+using Microsoft.EntityFrameworkCore;
 using Oekolariet.Application.Common;
+using Oekolariet.Application.Common.Errors;
 
 namespace Oekolariet.Infrastructure;
 
 internal sealed class UnitOfWork(OekolarietDbContext db) : IUnitOfWork
 {
-    public Task SaveChangesAsync(CancellationToken ct)
+    public async Task SaveChangesAsync(CancellationToken ct)
     {
-        return db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(ex);
+        }
     }
 }
