@@ -31,8 +31,8 @@ internal static class DevelopmentSeeder
         Category[] categories =
         [
             new(Guid.NewGuid(), "Pap", MediaId: cardboardBin.Id),
-    new(Guid.NewGuid(), "Plast", MediaId: plasticBin.Id),
-    new(Guid.NewGuid(), "Metal", MediaId: metalBin.Id)
+            new(Guid.NewGuid(), "Plast", MediaId: plasticBin.Id),
+            new(Guid.NewGuid(), "Metal", MediaId: metalBin.Id)
         ];
 
         var (sortingItems, sortingImages) = SortingItemSeed.Load(categories, now); // Load sorting items and their associated images from the JSON catalog
@@ -76,7 +76,7 @@ internal static class DevelopmentSeeder
 
             // A material on the journey page
             new Tile("journey-aluminium", ParentKey: "journey", Order: 1, "Aluminium",
-                Body: "Kom med! Vi følger en tom dåse hele vejen.", MediaId: null),
+                Body: "Kom med! Vi følger en tom dåse hele vejen.", MediaId: null, VideoId: "IaT9WWQA3pM"),
 
             // The steps of the aluminium journey (Body = what Otto says)
             new Tile("journey-aluminium-1", ParentKey: "journey-aluminium", Order: 1, "Indsamling",
