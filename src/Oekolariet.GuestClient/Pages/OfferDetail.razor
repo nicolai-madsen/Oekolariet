@@ -20,7 +20,6 @@ else
 
         @if (_offer is null)
         {
-            @* Unknown key in the URL, e.g. an old link to an offer the editor has removed *@
             <RadzenStack AlignItems="AlignItems.Center" class="page-layout">
                 <RadzenCard class="otto-bubble">
                     <p class="bubble-text">@GuestMessages.OfferNotFound</p>
@@ -41,19 +40,16 @@ else
 
             <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
 
-                @* Left: the offer on its own coloured paper *@
                 <RadzenColumn Size="12" SizeMD="7">
                     <article class="offer-sheet">
                         <div class="offer-paper"
                              style="background-color: @OfferPresentation.ColorFor(_offer); clip-path: @OfferPresentation.TornEdgeFor(_offer);">
 
-                            @* The frame always keeps its place *@
                             <figure class="offer-photo">
                                 @if (_offer.MediaId is { } imageId)
                                 {
                                     <img src="@Exhibition.MediaUrl(imageId)" alt="@_offer.Title" />
                                 }
-                                @* No picture: show the name on a sticker. No name either: the frame stays empty, not an empty sticker *@
                                 else if (!string.IsNullOrWhiteSpace(_offer.Title))
                                 {
                                     <span class="sticker">@_offer.Title</span>
@@ -62,7 +58,6 @@ else
 
                             @if (_boxes.Count == 0)
                             {
-                                @* An offer without info boxes: a short note, not just an empty sheet *@
                                 <section class="offer-box">
                                     <div class="box-note"><p>@GuestMessages.OfferHasNoInfo</p></div>
                                 </section>
@@ -74,7 +69,6 @@ else
                                     var box = _boxes[i];
 
                                     <section class="offer-box">
-                                        @* No title = no sticker. The box's text (Body) is still shown below *@
                                         @if (!string.IsNullOrWhiteSpace(box.Title))
                                         {
                                             <h2 class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? -2 : 2)deg;">
@@ -82,7 +76,6 @@ else
                                             </h2>
                                         }
 
-                                        @* Plain text, not HTML: line breaks from the CMS are kept by CSS (white-space: pre-line) *@
                                         <div class="box-note @(i % 2 == 1 ? "field" : "")">
                                             @if (!string.IsNullOrWhiteSpace(box.Body))
                                             {
@@ -99,7 +92,6 @@ else
                 <RadzenColumn Size="12" SizeMD="5">
                     <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
 
-                        @* No text = no bubble. Otto himself is always visible (below, outside the if) *@
                         @if (OttoText is { } text)
                         {
                             <RadzenCard class="otto-bubble offer-detail-bubble">
@@ -119,19 +111,16 @@ else
 
 
 @code {
-    // From the URL: /tilbud/offer-lab → "offer-lab"
     [Parameter]
     public string OfferKey { get; set; } = string.Empty;
 
-    // Fixed keys: the contract between the content and this page. The CMS (and the seed) must use exactly these.
-    // The offer in the URL is looked up among the children of AreaKey
     private const string AreaKey = "offer";
     private const string IntroKey = "offer-intro";
     private const string TipKey = "offer-tip";
     private const string GuideKey = "guide";
     private const string OttoSuffix = "-otto";
 
-    // Backup picture, only used when no picture is uploaded in the CMS
+    // Backup picture
     private const string DefaultOttoImage = "images/otto-walk.png";
 
     private ActiveVersionDto? _version;
@@ -142,7 +131,6 @@ else
     private TileDto? _offer;
     private List<TileDto> _boxes = [];
 
-    // Runs once: fetches the version
     protected override async Task OnInitializedAsync()
     {
         try
@@ -173,7 +161,6 @@ else
             return;
         }
 
-        // Only a child of "offer" counts as an offer (not Otto's texts)
         _offer = _version.Tiles.FirstOrDefault(t =>
             t.Key == OfferKey && t.ParentKey == AreaKey && t.Key != IntroKey && t.Key != TipKey);
 
@@ -184,8 +171,6 @@ else
             return;
         }
 
-        // This offer's own Otto ("offer-lab-otto"): the right key AND a child of this offer.
-        // If it has none, the shared one ("offer-tip")
         var ottoKey = _offer.Key + OttoSuffix;
         _otto = _version.Tiles.FirstOrDefault(t => t.Key == ottoKey && t.ParentKey == _offer.Key)
             ?? _version.Tiles.FirstOrDefault(t => t.Key == TipKey);

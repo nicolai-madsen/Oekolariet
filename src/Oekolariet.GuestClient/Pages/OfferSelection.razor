@@ -50,11 +50,6 @@ else
                                     <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
                                         @(string.IsNullOrWhiteSpace(offer.Title) ? $"{GuestMessages.OfferFallbackTitle} {i + 1}" : offer.Title)
                                     </span>
-
-                                    @if (offer.MediaId is { } imageId)
-                                    {
-                                        <img src="@Exhibition.MediaUrl(imageId)" alt="" class="offer-art" />
-                                    }
                                 </div>
                             </a>
                         }

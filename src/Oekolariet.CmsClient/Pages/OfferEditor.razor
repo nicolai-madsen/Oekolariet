@@ -13,7 +13,7 @@
 <PageTitle>RessourceCenter Vejles tilbud</PageTitle>
 
 <RadzenStack Gap="1rem" Style="max-width: 60rem;">
-    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">RessourceCenter Vejles tilbud</RadzenText>
+    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">Informationsside</RadzenText>
 
     @if (_message is not null)
     {
@@ -49,11 +49,8 @@
     {
         <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center">
             <RadzenButton Text="Gem" Icon="save" Click="@SaveAsync" Disabled="@(_busy || _uploadsInProgress > 0)" />
-            <RadzenText TextStyle="TextStyle.Caption">Gæsterne ser ændringerne, når kladden er udgivet under Kladde.</RadzenText>
         </RadzenStack>
 
-        <RadzenCard>
-            <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">Tilbudssiden</RadzenText>
 
             @if (Area is not null)
             {
@@ -74,18 +71,7 @@
                                 TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
                 </RadzenFieldset>
             }
-
-            @if (Tip is not null)
-            {
-                <RadzenFieldset Text="Ottos fælles tip (bruges på tilbud uden egen Otto-tekst)" Style="margin-top: 1rem;">
-                    <TileFields Tile="@Tip"
-                                ShowTitle="false"
-                                ImageLabel="Billede med taleboble"
-                                TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
-                </RadzenFieldset>
-            }
-        </RadzenCard>
-
+                     
         @foreach (var (offer, i) in Offers.Select((o, i) => (o, i)))
         {
             var isOpen = _openOfferKey == offer.Key;
@@ -106,7 +92,6 @@
                         <RadzenText TextStyle="TextStyle.Overline">Kort og billede</RadzenText>
                         <TileFields Tile="@offer"
                                     ShowBody="false"
-                                    ImageLabel="Billede (vises på kortet og øverst på undersiden)"
                                     TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
 
                         <RadzenText TextStyle="TextStyle.Overline" Style="margin-top: 1rem;">@($"Underside for {title}")</RadzenText>
@@ -156,7 +141,6 @@
 
     private TileDto? Area => _draft?.Tiles.FirstOrDefault(t => t.Key == AreaKey);
     private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
-    private TileDto? Tip => _draft?.Tiles.FirstOrDefault(t => t.Key == TipKey);
 
     // Same rules as the guest pages, so the editor sees what the guest sees
     private List<TileDto> Offers =>
