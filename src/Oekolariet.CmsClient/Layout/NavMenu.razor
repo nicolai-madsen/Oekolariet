@@ -67,6 +67,16 @@
 							Materialernes rejse
 						</NavLink>
 					</li>
+                    <li>
+                        <NavLink class="nav-link"
+                                 href="@($"exhibitions/{_exhibitionId}/draft/tilbud")"
+                                 Match="NavLinkMatch.All"
+                                 @onclick="CloseNavMenu">
+                            Tilbud
+                        </NavLink>
+                    </li>
+
+
 				</ul>
 			</div>
 		}
