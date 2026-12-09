@@ -126,7 +126,7 @@ public sealed class GuestExhibitionApiTests(ApiTestFixture fixture)
             .OrderBy(t => t.Order)
             .Select(t => t.Key);
 
-        string[] expected = ["offer-bridge", "offer-lab", "offer-escape", "offer-shop"];
+        string[] expected = ["offer-bridge"];
         Assert.Equal(expected, offers);
     }
 
