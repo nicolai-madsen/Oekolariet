@@ -30,4 +30,5 @@ public sealed record TileDto(
     int Order,
     string Title,
     string? Body,
-    Guid? MediaId);
+    Guid? MediaId,
+    string? VideoId = null);
