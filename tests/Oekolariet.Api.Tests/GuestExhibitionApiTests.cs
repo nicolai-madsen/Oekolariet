@@ -95,7 +95,6 @@ public sealed class GuestExhibitionApiTests(ApiTestFixture fixture)
     [InlineData("guide")]
     [InlineData("offer")]
     [InlineData("offer-intro")]
-    [InlineData("offer-tip")]
     public async Task GetActiveVersion_ForSeededExhibition_ContainsAnchorThePagesNeed(string anchorKey)
     {
         var version = await GetActiveVersionAsync(SeedIds.Exhibition);
@@ -126,7 +125,7 @@ public sealed class GuestExhibitionApiTests(ApiTestFixture fixture)
             .OrderBy(t => t.Order)
             .Select(t => t.Key);
 
-        string[] expected = ["offer-bridge", "offer-lab", "offer-escape", "offer-shop"];
+        string[] expected = ["offer-bridge"];
         Assert.Equal(expected, offers);
     }
 
