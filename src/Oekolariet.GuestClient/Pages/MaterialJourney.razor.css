@@ -1,3 +1,117 @@
+/* Materials: one piece of paper per material, like the offer page */
+.material-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.material-note {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transform: rotate(var(--tilt, 0deg));
+  filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.35));
+  transition: transform 0.1s;
+}
+
+  .material-note:active {
+    transform: rotate(var(--tilt, 0deg)) scale(0.97);
+  }
+
+.material-paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 6.5rem;
+  padding: 1.25rem 0.5rem 1rem;
+}
+
+.sticker {
+  padding: 0.3rem 0.8rem;
+  border-radius: 2px;
+  background: white;
+  color: var(--primary, #1b1b1b);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3);
+}
+
+  .sticker.selected {
+    background: #ffe53b;
+  }
+
+/* The journey of one material */
+.journey-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+/* Steps on the left, the step's picture next to them */
+.journey-row {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.step-image {
+  flex: 1;
+  max-width: 24rem;
+  max-height: 22rem;
+  object-fit: contain;
+  border: 6px solid white;
+  box-shadow: 3px 6px 6px rgba(0, 0, 0, 0.35);
+  transform: rotate(1deg);
+}
+
+.step-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+}
+
+.step-sticker {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+  .step-sticker:nth-child(odd) {
+    transform: rotate(-1deg);
+  }
+
+  .step-sticker:nth-child(even) {
+    transform: rotate(1deg);
+  }
+
+/* White buttons: back and video */
+.sticker-button {
+  align-self: flex-start;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 2px;
+  background: white;
+  color: #1b1b1b;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3);
+}
+
+.video-button {
+  align-self: center;
+  font-size: 1.3rem;
+}
+
 /* Dark background over the whole page while the video popup is open */
 .video-overlay {
   position: fixed;
