@@ -852,6 +852,7 @@ components:
         mediaId: { type: [string, "null"], format: uuid }
         correctCategoryId: { type: string, format: uuid }
         explanation: { type: [string, "null"], maxLength: 250 }
+        isSelectedForQuiz: { type: boolean, default: true }
 
     VersionSummaryDto:
       type: object
