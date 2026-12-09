@@ -96,50 +96,15 @@ internal static class DevelopmentSeeder
                 Body: "På RessourceCenter Vejle kan du opleve, undersøge og lære mere om affald, ressourcer, genbrug og genanvendelse.",
                 MediaId: null),
 
-            // Otto on an offer's page, if the offer has no Otto of its own ("-otto" child)
-            new Tile("offer-tip", ParentKey: "offer", Order: 0, "Otto anbefaler",
-                Body: "Tryk på »Tilbage«, hvis du vil se et af de andre tilbud!", MediaId: null),
-
             // Læringsbroen
             new Tile("offer-bridge", ParentKey: "offer", Order: 1, "Læringsbroen", Body: null, MediaId: null),
+
             new Tile("offer-bridge-otto", ParentKey: "offer-bridge", Order: 0, "Otto anbefaler",
                 Body: "Se godt efter: Kan du følge affaldets vej?", MediaId: null),
+
             new Tile("offer-bridge-about", ParentKey: "offer-bridge", Order: 1, "Hvad kan du opleve?",
-                Body: "Her kan besøgende få indblik i affaldets vej og lære om ressourcer, sortering og genanvendelse.\n\nHvem er det for?\nPLADSHOLDER – faktatjekkes af Økolariet/RCV",
-                MediaId: null),
-            new Tile("offer-bridge-fact", ParentKey: "offer-bridge", Order: 2, "Vidste du?",
-                Body: "FAKTAPLADSHOLDER – indsæt godkendt fakta", MediaId: null),
-
-            // Laboratoriet
-            new Tile("offer-lab", ParentKey: "offer", Order: 2, "Laboratoriet", Body: null, MediaId: null),
-            new Tile("offer-lab-otto", ParentKey: "offer-lab", Order: 0, "Otto anbefaler",
-                Body: "Her må du gerne være nysgerrig og undersøge!", MediaId: null),
-            new Tile("offer-lab-about", ParentKey: "offer-lab", Order: 1, "Hvad kan du opleve?",
-                Body: "Et undersøgende læringsrum, hvor man kan arbejde praktisk, eksperimentere og blive klogere på materialer og ressourcer.\n\nHvem er det for?\nPLADSHOLDER – faktatjekkes af Økolariet/RCV",
-                MediaId: null),
-            new Tile("offer-lab-fact", ParentKey: "offer-lab", Order: 2, "Vidste du?",
-                Body: "FAKTAPLADSHOLDER – indsæt godkendt fakta", MediaId: null),
-
-            // Escaperummet
-            new Tile("offer-escape", ParentKey: "offer", Order: 3, "Escaperummet", Body: null, MediaId: null),
-            new Tile("offer-escape-otto", ParentKey: "offer-escape", Order: 0, "Otto anbefaler",
-                Body: "PLADSHOLDER – Ottos anbefaling leveres af Økolariet/RCV.", MediaId: null),
-            new Tile("offer-escape-about", ParentKey: "offer-escape", Order: 1, "Hvad kan du opleve?",
-                Body: "PLADSHOLDER – beskrivelse leveres af Økolariet/RCV.\n\nHvem er det for?\nPLADSHOLDER – faktatjekkes af Økolariet/RCV",
-                MediaId: null),
-            new Tile("offer-escape-fact", ParentKey: "offer-escape", Order: 2, "Vidste du?",
-                Body: "FAKTAPLADSHOLDER – indsæt godkendt fakta", MediaId: null),
-
-            // Genbrugsbutikken
-            new Tile("offer-shop", ParentKey: "offer", Order: 4, "Genbrugsbutikken", Body: null, MediaId: null),
-            new Tile("offer-shop-otto", ParentKey: "offer-shop", Order: 0, "Otto anbefaler",
-                Body: "Måske kan en andens gamle ting blive din nye favorit.", MediaId: null),
-            new Tile("offer-shop-about", ParentKey: "offer-shop", Order: 1, "Hvad kan du opleve?",
-                Body: "Et sted, hvor brugbare ting får mulighed for at blive brugt igen i stedet for at blive til affald.\n\nHvem er det for?\nPLADSHOLDER – faktatjekkes af Økolariet/RCV",
-                MediaId: null),
-            new Tile("offer-shop-fact", ParentKey: "offer-shop", Order: 2, "Vidste du?",
-                Body: "FAKTAPLADSHOLDER – indsæt godkendt fakta", MediaId: null),
-
+                Body: "PLADSHOLDER: Økolariet skriver teksten i CMS'et.", MediaId: null),
+        
             // The exhibition's guide (mascot). Name and picture are content, so another exhibition can have another guide.
             new Tile("guide", ParentKey: null, Order: 0, "Otto Odder", Body: null, MediaId: null)
             ],

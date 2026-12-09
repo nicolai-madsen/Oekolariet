@@ -51,10 +51,6 @@ else
                                         @(string.IsNullOrWhiteSpace(offer.Title) ? $"{GuestMessages.OfferFallbackTitle} {i + 1}" : offer.Title)
                                     </span>
 
-                                    @if (offer.MediaId is { } imageId)
-                                    {
-                                        <img src="@Exhibition.MediaUrl(imageId)" alt="" class="offer-art" />
-                                    }
                                 </div>
                             </a>
                         }
