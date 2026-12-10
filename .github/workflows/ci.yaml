@@ -1,43 +1,43 @@
 name: CI
 
-# Hvornår kører den? Ved push og PR til main/development
+# When does it run? On push & PR to main/development
 on:
   push:
     branches: [ main, development ]
   pull_request:
     branches: [ main, development ]
 
-# Ny push på samme branch stopper den gamle kørsel
+# New push on the same branch stops the old process
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest   # en ny Linux-maskine fra GitHub
+    runs-on: ubuntu-latest   # a new Linux machine from Github
 
     steps:
-      # Hent koden fra repoet
+      # Get the code from the repo
       - uses: actions/checkout@v4
 
-      # Installer .NET 10
+      # Install .NET 10
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      # Hent NuGet-pakker
+      # Get NuGet packages
       - name: Restore
         run: dotnet restore
 
-      # Byg i Release (samme som det, der deployes)
+      # Build in /Release (same folder as deploy)
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
-      # Kør tests og gem resultaterne som .trx-filer
+      # Run tests and save the results as .trx files
       - name: Test
         run: dotnet test --no-build --configuration Release --logger trx --results-directory TestResults
 
-      # Upload testresultater, også når testene fejler
+      # Upload the testresults, also when they fail
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
