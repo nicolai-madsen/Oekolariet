@@ -1,6 +1,7 @@
 @page "/"
 @using Oekolariet.Shared.Exhibitions
 @inject ExhibitionClient Exhibition
+@inject LanguageState Language
 
 <PageTitle>Økolariet</PageTitle>
 
@@ -15,9 +16,14 @@ else if (_version is null)
 else
 {
     <main class="page-bg" style="@Exhibition.PageStyle(_version.Theme)">
+
+		<button type="button" class="language-toggle" @onclick="Language.Toggle">
+			@(Language.IsEnglish ? "Dansk" : "English")
+		</button>
+
         <RadzenStack AlignItems="AlignItems.Center">
             <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
-                @(_welcome?.Title ?? "Økolariet")
+                @WelcomeTitle
             </RadzenText>
         </RadzenStack>
 
@@ -25,7 +31,7 @@ else
             <RadzenColumn Size="12" SizeMD="4">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
                     <RadzenCard class="otto-bubble">
-                        <RadzenText TextStyle="TextStyle.Body1">@(_welcome?.Body ?? "")</RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body1">@WelcomeBody</RadzenText>
                     </RadzenCard>
                     <RadzenImage Path="@OttoImage" AlternateText="Otto Odder" class="otto-img" />
                 </RadzenStack>
@@ -53,30 +59,51 @@ else
 }
 
 @code {
-    private ActiveVersionDto? _version;
-    private string? _error;
+	private ActiveVersionDto? _version;
+	private string? _error;
 
-    // The first page from the API is the welcome text (title, body and optional picture).
-    private PageDto? _welcome => _version?.Pages.OrderBy(p => p.Order).FirstOrDefault();
+	// The first page from the API is the welcome text (title, body and optional picture).
+	private PageDto? _welcome => _version?.Pages.OrderBy(p => p.Order).FirstOrDefault();
 
-    // Only design: each field has its own post-it, link and tilt, found by Key.
-    // The API decides the order (Order), the title and the picture (MediaId).
-    private static readonly Slot[] Slots =
+	// Only design: each field has its own post-it, link and tilt, found by Key.
+	// The API decides the order (Order), the title and the picture (MediaId).
+	private static readonly Slot[] Slots =
     [
-        new("hierarchy", "/affaldshierarki", "images/green-postit.png", -1),
+		new("hierarchy", "/affaldshierarki", "images/green-postit.png", -1),
         new("quiz", "/sorteringsquiz", "images/yellow-postit.png", 1),
         new("offer", "/tilbud", "images/pink-postit.png", -1),
         new("journey", "/materialernes-rejse", "images/blue-postit.png", 1),
     ];
 
-    private IEnumerable<Area> Areas => Slots
-        .Select(slot => (
-            slot,
-            tile: _version?.Tiles.FirstOrDefault(t =>
-                t.ParentKey is null && string.Equals(t.Key, slot.Key, StringComparison.OrdinalIgnoreCase))))
-        .OrderBy(x => x.tile?.Order ?? int.MaxValue)
-        .Select(x => new Area(
-            Title: x.tile?.Title ?? "",
+	// Lightweight "proof of concept" language selector (danish & english)
+	private static readonly Dictionary<string, string> EnglishTileTitles = new(StringComparer.OrdinalIgnoreCase)
+	{
+		["hierarchy"] = "The waste hierarchy",
+		["quiz"] = "Sorting quiz",
+		["offer"] = "What we offer",
+		["journey"] = "The materials' journey",
+	};
+
+	private const string EnglishWelcomeTitle = "Weclome to Økolariet";
+	private const string EnglishWelcomeBody = "Hi, I'm Otto Otter! Tap a note to find out what happens to our waste, and how we can all help.";
+
+	private string WelcomeTitle => Language.IsEnglish ? EnglishWelcomeTitle : _welcome?.Title ?? "Økolariet";
+	private string WelcomeBody => Language.IsEnglish ? EnglishWelcomeBody : _welcome?.Body ?? "";
+
+	private string TileTitle(string key, string? danishTitle) =>
+		Language.IsEnglish && EnglishTileTitles.TryGetValue(key, out var english)
+		? english
+		: danishTitle ?? "";
+
+
+	private IEnumerable<Area> Areas => Slots
+		.Select(slot => (
+			slot,
+			tile: _version?.Tiles.FirstOrDefault(t =>
+				t.ParentKey is null && string.Equals(t.Key, slot.Key, StringComparison.OrdinalIgnoreCase))))
+		.OrderBy(x => x.tile?.Order ?? int.MaxValue)
+		.Select(x => new Area(
+			Title: TileTitle(x.slot.Key, x.tile?.Title),
             x.slot.Url,
             x.slot.Paper,
             Art: x.tile?.MediaId is { } id ? Exhibition.MediaUrl(id) : null,
