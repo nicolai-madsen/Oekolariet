@@ -6,4 +6,5 @@ public sealed record Tile(
    int Order,
    string Title,
    string? Body,
-   Guid? MediaId);
+   Guid? MediaId,
+   string? VideoId = null);

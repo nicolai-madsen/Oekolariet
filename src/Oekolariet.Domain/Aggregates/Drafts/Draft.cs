@@ -1,5 +1,6 @@
 using Oekolariet.Domain.Content;
 using Oekolariet.Domain.Exceptions;
+using Oekolariet.Domain.Media;
 
 namespace Oekolariet.Domain.Aggregates.Drafts;
 
@@ -27,6 +28,8 @@ public sealed class Draft
 
         ArgumentNullException.ThrowIfNull(content);
 
+        EnsureValidVideoIds(content);
+
         if (string.IsNullOrWhiteSpace(updatedBy))
         {
             throw new ArgumentException(DomainErrorMessages.UpdatedByRequired, nameof(updatedBy));
@@ -47,6 +50,8 @@ public sealed class Draft
     {
         ArgumentNullException.ThrowIfNull(content);
 
+        EnsureValidVideoIds(content);
+
         if (string.IsNullOrWhiteSpace(updatedBy))
         {
             throw new ArgumentException(DomainErrorMessages.UpdatedByRequired, nameof(updatedBy));
@@ -55,5 +60,17 @@ public sealed class Draft
         Content = content;
         UpdatedBy = updatedBy;
         UpdatedAt = updatedAtUtc;
+    }
+
+    // A tile without a video is fine. A tile with a video must have a valid YouTube id.
+    private static void EnsureValidVideoIds(ExhibitionContent content)
+    {
+        foreach (var tile in content.Tiles)
+        {
+            if (tile.VideoId is not null && !VideoIdValidator.IsValid(tile.VideoId))
+            {
+                throw new DomainException(DomainErrorMessages.InvalidVideoId(tile.Title));
+            }
+        }
     }
 }

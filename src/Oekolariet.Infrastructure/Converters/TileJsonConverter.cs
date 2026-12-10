@@ -15,6 +15,7 @@ public sealed class TileJsonConverter : JsonConverter<Tile>
         string? Title = null,
         string? Body = null,
         Guid? MediaId = null,
+        string? VideoId = null,
         string? Type = null);   // only exists in the old format
 
     private static readonly Dictionary<string, (string Key, int Order)> Legacy = //The legacy types, before the refactor
@@ -34,7 +35,7 @@ public sealed class TileJsonConverter : JsonConverter<Tile>
         if (stored.Key is not null)
         {
             var title = stored.Title ?? throw new JsonException("Tile is missing 'title'.");
-            return new Tile(stored.Key, stored.ParentKey, stored.Order, title, stored.Body, stored.MediaId);
+            return new Tile(stored.Key, stored.ParentKey, stored.Order, title, stored.Body, stored.MediaId, stored.VideoId);
 
         }
 
@@ -51,6 +52,6 @@ public sealed class TileJsonConverter : JsonConverter<Tile>
     public override void Write(Utf8JsonWriter writer, Tile tile, JsonSerializerOptions options) =>
         JsonSerializer.Serialize(
             writer,
-            new { tile.Key, tile.ParentKey, tile.Order, tile.Title, tile.Body, tile.MediaId },
+            new { tile.Key, tile.ParentKey, tile.Order, tile.Title, tile.Body, tile.MediaId, tile.VideoId },
             options);
 }

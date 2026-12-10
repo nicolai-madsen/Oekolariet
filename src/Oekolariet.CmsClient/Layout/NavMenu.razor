@@ -75,6 +75,14 @@
                             Tilbud
                         </NavLink>
                     </li>
+                    <li>
+                        <NavLink class="nav-link"
+                                 href="@($"exhibitions/{_exhibitionId}/draft/hierarki")"
+                                 Match="NavLinkMatch.All"
+                                 @onclick="CloseNavMenu">
+                            Affaldshierarkiet
+                        </NavLink>
+                    </li>
 
 				</ul>
 			</div>

@@ -27,39 +27,62 @@ else
 
             @* Left: the materials and their steps *@
             <RadzenColumn Size="12" SizeMD="7">
-                <RadzenStack Gap="1rem">
-                    @if (_materials.Count == 0)
-                    {
-                        <p>@GuestMessages.NoMaterials</p>
-                    }
+                @if (_materials.Count == 0)
+                {
+                    <p>@GuestMessages.NoMaterials</p>
+                }
+                else if (_selectedMaterial is null)
+                {
+                    <div class="material-grid">
+                        @for (var i = 0; i < _materials.Count; i++)
+                        {
+                            var material = _materials[i];
 
-                    @foreach (var material in _materials)
-                    {
-                        <RadzenButton Text="@material.Title"
-                                      Size="ButtonSize.Large"
-                                      Click="@(() => SelectMaterial(material))" />
-                    }
-                    
-                    @if (_selectedMaterial is not null)
-                    {
-                        <RadzenStack Gap="0.5rem" class="journey-steps">
-                            @if (_steps.Count == 0)
-                            {
-                                <p>@GuestMessages.NoSteps</p>
-                            }
+                            <button type="button"
+                                    class="material-note"
+                                    style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;"
+                                    @onclick="() => SelectMaterial(material)">
+                                <span class="material-paper"
+                                      style="background-color: @OfferPresentation.ColorFor(material); clip-path: @OfferPresentation.TornEdgeFor(material);">
+                                    <span class="sticker">@material.Title</span>
+                                </span>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="journey-detail">
+                        <button type="button" class="sticker-button" @onclick="ClearMaterial">← Alle materialer</button>
 
-                            @foreach (var step in _steps)
+                        @if (_steps.Count == 0)
+                        {
+                            <p>@GuestMessages.NoSteps</p>
+                        }
+
+                        <div class="journey-row">
+                            <div class="step-list">
+                                @foreach (var step in _steps)
+                                {
+                                    <button type="button"
+                                            class="sticker step-sticker @(step.Key == _selectedStep?.Key ? "selected" : "")"
+                                            @onclick="() => SelectStep(step)">
+                                        @step.Order. @step.Title
+                                    </button>
+                                }
+                            </div>
+
+                            @if (_selectedStep?.MediaId is Guid stepImageId)
                             {
-                                <RadzenButton Text="@($"{step.Order}. {step.Title}")"
-                                              ButtonStyle="@(step == _selectedStep ? ButtonStyle.Success : ButtonStyle.Light)"
-                                              Click="@(() => SelectStep(step))" />
+                                <img class="step-image" src="@Exhibition.MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
                             }
-                        </RadzenStack>
-                        <RadzenButton Text="@($"▶ Se filmen om {_selectedMaterial.Title}")"
-                                      Size="ButtonSize.Large"
-                                      Click="@OpenVideo" />
-                    }
-                </RadzenStack>
+                        </div>
+
+                        <button type="button" class="sticker-button video-button" @onclick="OpenVideo">
+                            ▶ Se filmen om @_selectedMaterial.Title
+                        </button>
+                    </div>
+                }
             </RadzenColumn>
 
             @* Right: Otto and his speech bubble *@
@@ -71,10 +94,6 @@ else
                             <h2 class="bubble-title">@_selectedStep.Title</h2>
                             <p class="bubble-text">@_selectedStep.Body</p>
 
-                            @if (_selectedStep.MediaId is Guid stepImageId)
-                            {
-                                <RadzenImage Path="@Exhibition.MediaUrl(stepImageId)" AlternateText="@_selectedStep.Title" class="bubble-image" />
-                            }
                         }
                         else if (_selectedMaterial is not null)
                         {
@@ -93,29 +112,36 @@ else
             </RadzenColumn>
         </RadzenRow>
 
-        @* Video popup for the chosen material *@
-        @if (_showVideo && _selectedMaterial is not null)
-        {
-            <div class="video-overlay" @onclick="CloseVideo">
-                <div class="video-popup" @onclick:stopPropagation="true">
-                    <h2>@_selectedMaterial.Title</h2>
+		@* Video popup for the chosen material *@
+		@if (_showVideo && _selectedMaterial is not null)
+		{
+			<div class="video-overlay" @onclick="CloseVideo">
+				<div class="video-popup" @onclick:stopPropagation="true">
+					<h2>@_selectedMaterial.Title</h2>
 
-                    @if (_videoMissing)
-                    {
-                        <p>Video kommer snart</p>
-                    }
-                    else
-                    {
-                        <video src="@GetVideoUrl()" controls autoplay muted
-                               onloadedmetadata="this.muted = true"
-                               @onerror="OnVideoError"></video>
-                    }
+					@if (_selectedMaterial.VideoId is { } videoId)
+					{
+						<iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&mute=1&rel=0")"
+								title="@_selectedMaterial.Title"
+								allowfullscreen
+								allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+					}
+					else if (_videoMissing)
+					{
+						<p>Video kommer snart</p>
+					}
+					else
+					{
+						<video src="@GetVideoUrl()" controls autoplay muted
+							   onloadedmetadata="this.muted = true"
+							   @onerror="OnVideoError"></video>
+					}
 
-                    <RadzenButton Text="Luk" Click="@CloseVideo" />
-                </div>
-            </div>
-        }
-    </main>
+					<RadzenButton Text="Luk" Click="@CloseVideo" />
+				</div>
+			</div>
+		}
+	</main>
 }
 
 @code {
@@ -170,7 +196,15 @@ else
             .OrderBy(t => t.Order)
             .ToList();
     }
-    
+
+    // Back to the list of materials
+    private void ClearMaterial()
+    {
+        _selectedMaterial = null;
+        _selectedStep = null;
+        _steps = [];
+    }
+
     // Remembers which material the guest clicked, so Otto can talk about it
     private void SelectMaterial(TileDto material)
     {
