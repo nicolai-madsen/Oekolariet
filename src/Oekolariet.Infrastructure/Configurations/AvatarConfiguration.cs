@@ -18,5 +18,9 @@ internal sealed class AvatarConfiguration : IEntityTypeConfiguration<Avatar>
 
         builder.Property(avatar => avatar.Name).IsRequired();
         builder.Property(avatar => avatar.ImageUrl).IsRequired();
+
+        // Existing avatars stay in the catalog when the column is added.
+        builder.Property(avatar => avatar.IsDeleted)
+            .HasDefaultValue(false);
     }
 }

@@ -1,0 +1,142 @@
+/* CSS for AvatarCatalogEditor component */
+.avatar-editor {
+  margin: 1.5rem 0 2rem;
+  border: 1px solid var(--rz-base-300, #d5d9dd);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.avatar-summary {
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+}
+
+  .avatar-summary::marker {
+    color: var(--rz-primary, #475569);
+  }
+
+.avatar-heading {
+  margin-inline: 0.35rem 0.65rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.avatar-count {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: #edf3ee;
+  color: #295139;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.avatar-content {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1.25rem 1.25rem;
+}
+
+.avatar-help,
+.avatar-hint,
+.avatar-error {
+  margin: 0;
+}
+
+.avatar-help {
+  max-width: 46rem;
+  color: #475569;
+}
+
+.avatar-error {
+  color: #a4262c;
+}
+
+.avatar-toolbar,
+.avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+}
+
+.avatar-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 1rem 0.5rem;
+  border: 1px solid #d5d9dd;
+  border-radius: 0.65rem;
+  background: #fafafa;
+}
+
+  .avatar-card.is-selected {
+    border-color: #9eb8a4;
+    background: #f5f9f5;
+  }
+
+.avatar-image {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: contain;
+}
+
+.avatar-card:not(.is-selected) .avatar-image {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.avatar-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+  .avatar-choice input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #356344;
+  }
+
+.avatar-link {
+  min-height: 1.75rem;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: #654346;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+  .avatar-link:disabled {
+    opacity: 0.6;
+  }
+
+.delete-note {
+  color: #86343b;
+  font-size: 0.9rem;
+}
+
+.avatar-upload {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #d5d9dd;
+  border-radius: 0.65rem;
+}
+
+  .avatar-upload h3 {
+    margin: 0;
+    font-size: 1rem;
+  }

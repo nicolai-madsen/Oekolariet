@@ -16,466 +16,423 @@
 <PageTitle>Sortér affaldet</PageTitle>
 
 <div class="page-bg quiz-page">
-	@if (ShowingResult && game is not null)
-	{
-		<RadzenStack Gap="1rem" Style="max-width: 40rem; margin: 0 auto;">
-			<QuizResult @key="game.GameId"
-						GameId="@game.GameId"
-						GuestNumber="@game.GuestNumber"
-						GetAvatarUrl="@GetAvatarUrl" />
+    @if (ShowingResult && game is not null)
+    {
+        <RadzenStack Gap="1rem" Style="max-width: 40rem; margin: 0 auto;">
+            <QuizResult @key="game.GameId"
+                        GameId="@game.GameId"
+                        GuestNumber="@game.GuestNumber" />
 
-			<RadzenStack Orientation="Orientation.Horizontal" Gap="0.75rem">
-				<RadzenButton Text="Spil igen"
-							  Click="@ShowAvatarSelection"
-							  Style="flex: 1;" />
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.75rem">
+                <RadzenButton Text="Spil igen"
+                              Click="@ShowAvatarSelection"
+                              Style="flex: 1;" />
 
-				<RadzenButton Text="Tilbage til forsiden"
-							  ButtonStyle="ButtonStyle.Secondary"
-							  Click="@GoToFrontPage"
-							  Style="flex: 1;" />
-			</RadzenStack>
-		</RadzenStack>
-	}
+                <RadzenButton Text="Tilbage til forsiden"
+                              ButtonStyle="ButtonStyle.Secondary"
+                              Click="@GoToFrontPage"
+                              Style="flex: 1;" />
+            </RadzenStack>
+        </RadzenStack>
+    }
 
-	<div hidden="@ShowingResult">
-		<RadzenStack class="quiz-content" AlignItems="AlignItems.Center" Gap="1rem">
-			<RadzenText TextStyle="TextStyle.H3"
-						TagName="TagName.H1"
-						class="page-banner">
-				Sorteringsquizzen
-			</RadzenText>
+    <div hidden="@ShowingResult">
+        <RadzenStack class="quiz-content" AlignItems="AlignItems.Center" Gap="1rem">
+            <RadzenText TextStyle="TextStyle.H3"
+                        TagName="TagName.H1"
+                        class="page-banner">
+                Sorteringsquizzen
+            </RadzenText>
 
-			@if (currentItem is null)
-			{
-				<h2>Vælg din avatar</h2>
+            @if (game is null)
+            {
+                @* Opening the picker again loads the latest active avatars. *@
+                <QuizAvatarPicker @bind-SelectedKey="selectedAvatarKey"
+                                  Disabled="@isBusy" />
 
-				<div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-					@foreach (var avatar in Avatars)
-					{
-						var isSelected = selectedAvatarKey == avatar.Key;
+                <RadzenStack Orientation="Orientation.Horizontal"
+                             JustifyContent="JustifyContent.Center"
+                             Gap="0.75rem">
+                    <RadzenButton Text="Tilbage"
+                                  Icon="arrow_back"
+                                  Variant="Variant.Outlined"
+                                  ButtonStyle="ButtonStyle.Secondary"
+                                  Click="@GoToFrontPage"
+                                  Disabled="@isBusy" />
 
-						<button @key="avatar.Key"
-								type="button"
-								disabled="@isBusy"
-								aria-pressed="@(isSelected ? "true" : "false")"
-								@onclick="() => SelectAvatar(avatar.Key)"
-								class="avatar-button">
-							<img src="@($"images/Avatars/{avatar.FileName}")"
-								 alt=""
-								 width="80"
-								 height="80"
-								 style="display: block; object-fit: contain;" />
-							<span>@avatar.Name</span>
-						</button>
-					}
-				</div>
+                    <RadzenButton Text="Start spil"
+                                  Icon="play_arrow"
+                                  ButtonStyle="ButtonStyle.Success"
+                                  Click="@StartGameAsync"
+                                  Disabled="@(isBusy || selectedAvatarKey is null)" />
+                </RadzenStack>
+            }
+            else if (currentItem is not null && !showingFinalAnswer)
+            {
+                <QuizCountdown @key="game.GameId"
+                               EndsAtUtc="@game.EndsAtUtc"
+                               OnExpired="@CompleteExpiredGameAsync" />
+            }
 
-				<RadzenStack Orientation="Orientation.Horizontal"
-							 JustifyContent="JustifyContent.Center"
-							 Gap="0.75rem">
-					<RadzenButton Text="Tilbage"
-								  Icon="arrow_back"
-								  Variant="Variant.Outlined"
-								  ButtonStyle="ButtonStyle.Secondary"
-								  Click="@GoToFrontPage"
-								  Disabled="@isBusy" />
+            @* Keep this element mounted between items. JavaScript attaches the drag handlers to it. *@
+            <div @ref="itemElement"
+                 hidden="@(currentItem is null || showingFinalAnswer)"
+                 style="width: fit-content; position: relative; z-index: 1; touch-action: none;">
+                <RadzenCard @key="currentItem?.Id"
+                            data-drag-item="true"
+                            Style="padding: 1rem 2rem; cursor: grab; background: transparent; border: 0; box-shadow: none;">
+                    @if (currentItem?.MediaId is Guid mediaId)
+                    {
+                        <img @key="currentItem.Id"
+                             src="@Exhibition.MediaUrl(mediaId)"
+                             alt="@currentItem.Name"
+                             draggable="false"
+                             style="display: block; width: 140px; height: 140px; object-fit: contain;" />
+                    }
+                    else
+                    {
+                        @currentItem?.Name
+                    }
+                </RadzenCard>
+            </div>
 
-					<RadzenButton Text="Start spil"
-								  Icon="play_arrow"
-								  ButtonStyle="ButtonStyle.Success"
-								  Click="@StartGameAsync"
-								  Disabled="@(isBusy || selectedAvatarKey is null)" />
-				</RadzenStack>
-			}
-			else if (game is not null && !showingFinalAnswer)
-			{
-				<QuizCountdown @key="game.GameId"
-							   EndsAtUtc="@game.EndsAtUtc"
-							   OnExpired="@CompleteExpiredGameAsync" />
-			}
+            @if (currentItem is not null && game is not null)
+            {
+                <div class="otto-sorting-area">
+                    <div class="otto-speech" role="status" aria-atomic="true">
+                        <strong>Otto Odder</strong>
+                        <span>
+                            @(string.IsNullOrWhiteSpace(feedback)
+                                ? "Træk genstanden hen til den spand, du tror, den hører til i."
+                                : feedback)
+                        </span>
+                    </div>
 
-			@* Keep this element mounted between items. JavaScript attaches the drag handlers to it. *@
-			<div @ref="itemElement"
-				 hidden="@(currentItem is null || showingFinalAnswer)"
-				 style="width: fit-content; position: relative; z-index: 1; touch-action: none;">
-				<RadzenCard @key="currentItem?.Id"
-							data-drag-item="true"
-							Style="padding: 1rem 2rem; cursor: grab; background: transparent; border: 0; box-shadow: none;">
-					@if (currentItem?.MediaId is Guid mediaId)
-					{
-						<img @key="currentItem.Id"
-							 src="@Exhibition.MediaUrl(mediaId)"
-							 alt="@currentItem.Name"
-							 draggable="false"
-							 style="display: block; width: 140px; height: 140px; object-fit: contain;" />
-					}
-					else
-					{
-						@currentItem?.Name
-					}
-				</RadzenCard>
-			</div>
+                    <RadzenStack class="quiz-bins"
+                                 Orientation="Orientation.Horizontal"
+                                 AlignItems="AlignItems.End"
+                                 JustifyContent="JustifyContent.Center"
+                                 Gap="clamp(0.5rem, 3vw, 2rem)">
+                        @foreach (var category in game.Categories)
+                        {
+                            <div @key="category.Id"
+                                 data-bin="@category.Id"
+                                 data-category-name="@category.Name"
+                                 class="sorting-bin">
+                                @if (category.Id == game.Categories[0].Id)
+                                {
+                                    <img class="otto-at-bin"
+                                         src="images/OttoOdderVedSkraldespand.png"
+                                         alt=""
+                                         draggable="false" />
+                                }
 
-			@if (currentItem is not null && game is not null)
-			{
-				<div class="otto-sorting-area">
-					<div class="otto-speech" role="status" aria-atomic="true">
-						<strong>Otto Odder</strong>
-						<span>
-							@(string.IsNullOrWhiteSpace(feedback)
-								? "Træk genstanden hen til den spand, du tror, den hører til i."
-								: feedback)
-						</span>
-					</div>
+                                @if (category.MediaId is Guid binMediaId)
+                                {
+                                    <RadzenImage Path="@Exhibition.MediaUrl(binMediaId)"
+                                                 AlternateText="@category.Name"
+                                                 class="sorting-bin-image" />
+                                }
+                                else
+                                {
+                                    <strong>@category.Name</strong>
+                                }
+                            </div>
+                        }
+                    </RadzenStack>
+                </div>
 
-					<RadzenStack class="quiz-bins"
-								 Orientation="Orientation.Horizontal"
-								 AlignItems="AlignItems.End"
-								 JustifyContent="JustifyContent.Center"
-								 Gap="clamp(0.5rem, 3vw, 2rem)">
-						@foreach (var category in game.Categories)
-						{
-							<div @key="category.Id"
-								 data-bin="@category.Id"
-								 data-category-name="@category.Name"
-								 class="sorting-bin">
-								@if (category.Id == game.Categories[0].Id)
-								{
-									<img class="otto-at-bin"
-										 src="images/OttoOdderVedSkraldespand.png"
-										 alt=""
-										 draggable="false" />
-								}
+                <RadzenButton Text="Afslut spil"
+                              Icon="close"
+                              Variant="Variant.Outlined"
+                              ButtonStyle="ButtonStyle.Secondary"
+                              Click="@GoToFrontPage" />
+            }
 
-								@if (category.MediaId is Guid binMediaId)
-								{
-									<RadzenImage Path="@Exhibition.MediaUrl(binMediaId)"
-												 AlternateText="@category.Name"
-												 class="sorting-bin-image" />
-								}
-								else
-								{
-									<strong>@category.Name</strong>
-								}
-							</div>
-						}
-					</RadzenStack>
-				</div>
+            @if (game is null && !string.IsNullOrWhiteSpace(feedback))
+            {
+                <p role="status">@feedback</p>
+            }
 
-				<RadzenButton Text="Afslut spil"
-							  Icon="close"
-							  Variant="Variant.Outlined"
-							  ButtonStyle="ButtonStyle.Secondary"
-							  Click="@GoToFrontPage" />
-			}
-
-			@if (game is null && !string.IsNullOrWhiteSpace(feedback))
-			{
-				<p role="status">@feedback</p>
-			}
-
-			@if (retryCompletion)
-			{
-				<RadzenButton Text="Prøv igen"
-							  Click="@CompleteExpiredGameAsync"
-							  Disabled="@isBusy" />
-			}
-		</RadzenStack>
-	</div>
+            @if (retryCompletion)
+            {
+                <RadzenButton Text="Prøv igen"
+                              Click="@CompleteExpiredGameAsync"
+                              Disabled="@isBusy" />
+            }
+        </RadzenStack>
+    </div>
 </div>
 
 @code {
-	private sealed record AvatarOption(string Key, string Name, string FileName);
+    private static readonly TimeSpan FinalAnswerDuration = TimeSpan.FromSeconds(2);
 
-	// The key is stored with the game and stays valid if the image file is renamed.
-	private static readonly AvatarOption[] Avatars =
-	[
-		new("odder", "Otto Odder", "otto-default.png"),
-		new("egern", "Egern", "EgernAvatar.png"),
-		new("froe", "Frø", "FroeAvatar.png"),
-		new("graevling", "Grævling", "GraevlingAvatar.png"),
-		new("pindsvin", "Pindsvin", "PindsvinAvatar.png")
-	];
+    private string? selectedAvatarKey;
+    private ElementReference itemElement;
+    private IJSObjectReference? dragModule;
+    private DotNetObjectReference<SortingQuiz>? componentReference;
 
-	private static readonly TimeSpan FinalAnswerDuration = TimeSpan.FromSeconds(2);
+    private SortingGameDto? game;
+    private Queue<GuestItemDto> remainingItems = new();
+    private GuestItemDto? currentItem;
+    private string feedback = string.Empty;
 
-	private string? selectedAvatarKey;
-	private ElementReference itemElement;
-	private IJSObjectReference? dragModule;
-	private DotNetObjectReference<SortingQuiz>? componentReference;
+    private bool isBusy;
+    private bool expiryPending;
+    private bool retryCompletion;
+    private bool showingFinalAnswer;
+    private bool disposed;
 
-	private SortingGameDto? game;
-	private Queue<GuestItemDto> remainingItems = new();
-	private GuestItemDto? currentItem;
-	private string feedback = string.Empty;
+    private bool ShowingResult => game is not null && currentItem is null;
 
-	private bool isBusy;
-	private bool expiryPending;
-	private bool retryCompletion;
-	private bool showingFinalAnswer;
-	private bool disposed;
+    private void ShowAvatarSelection()
+    {
+        selectedAvatarKey = null;
+        feedback = string.Empty;
+        game = null;
+    }
 
-	private bool ShowingResult => game is not null && currentItem is null;
+    private void GoToFrontPage()
+    {
+        Navigation.NavigateTo("/");
+    }
 
-	private void SelectAvatar(string key)
-	{
-		selectedAvatarKey = key;
-	}
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
 
-	private string GetAvatarUrl(string avatarKey)
-	{
-		var avatar = Avatars.First(option => option.Key == avatarKey);
-		return $"images/Avatars/{avatar.FileName}";
-	}
+        var module = await JS.InvokeAsync<IJSObjectReference>(
+            "import", "./sortingGame.js");
 
-	private void ShowAvatarSelection()
-	{
-		game = null;
-		feedback = string.Empty;
-	}
+        if (disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
 
-	private void GoToFrontPage()
-	{
-		Navigation.NavigateTo("/");
-	}
+        dragModule = module;
+        componentReference = DotNetObjectReference.Create(this);
 
-	protected override async Task OnAfterRenderAsync(bool firstRender)
-	{
-		if (!firstRender)
-		{
-			return;
-		}
+        await module.InvokeVoidAsync(
+            "enableImmediateDrag", itemElement, componentReference);
+    }
 
-		var module = await JS.InvokeAsync<IJSObjectReference>(
-			"import", "./sortingGame.js");
+    private async Task StartGameAsync()
+    {
+        var avatarKey = selectedAvatarKey;
 
-		if (disposed)
-		{
-			await module.DisposeAsync();
-			return;
-		}
+        if (disposed || isBusy || avatarKey is null)
+        {
+            return;
+        }
 
-		dragModule = module;
-		componentReference = DotNetObjectReference.Create(this);
+        if (!Guid.TryParse(Configuration["ExhibitionId"], out var exhibitionId))
+        {
+            feedback = "Udstillingens id mangler eller er ugyldigt.";
+            return;
+        }
 
-		await module.InvokeVoidAsync(
-			"enableImmediateDrag", itemElement, componentReference);
-	}
+        isBusy = true;
+        feedback = string.Empty;
 
-	private async Task StartGameAsync()
-	{
-		var avatarKey = selectedAvatarKey;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync(
+                "api/v1/games", new StartGameRequest(exhibitionId, avatarKey));
 
-		if (disposed || isBusy || avatarKey is null)
-		{
-			return;
-		}
+            response.EnsureSuccessStatusCode();
 
-		if (!Guid.TryParse(Configuration["ExhibitionId"], out var exhibitionId))
-		{
-			feedback = "Udstillingens id mangler eller er ugyldigt.";
-			return;
-		}
+            var result = await response.Content.ReadFromJsonAsync<GameDto>();
+            if (result is not SortingGameDto sortingGame || sortingGame.Items.Count == 0)
+            {
+                feedback = "Der er ingen genstande at sortere.";
+                return;
+            }
 
-		isBusy = true;
-		feedback = string.Empty;
+            game = sortingGame;
+            expiryPending = false;
+            retryCompletion = false;
+            showingFinalAnswer = false;
 
-		try
-		{
-			using var response = await Http.PostAsJsonAsync(
-				"api/v1/games", new StartGameRequest(exhibitionId, avatarKey));
+            // Shuffle once per round so each item is shown at most once.
+            var items = sortingGame.Items.ToArray();
+            Random.Shared.Shuffle(items);
+            remainingItems = new Queue<GuestItemDto>(items);
+            currentItem = remainingItems.Dequeue();
 
-			response.EnsureSuccessStatusCode();
+            // The next guest starts with a fresh avatar selection.
+            selectedAvatarKey = null;
+        }
+        catch (HttpRequestException)
+        {
+            feedback = "Spillet kunne ikke startes. Prøv igen.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
 
-			var result = await response.Content.ReadFromJsonAsync<GameDto>();
-			if (result is not SortingGameDto sortingGame || sortingGame.Items.Count == 0)
-			{
-				feedback = "Der er ingen genstande at sortere.";
-				return;
-			}
+    [JSInvokable]
+    public async Task<bool> HandleBinDrop(string bin)
+    {
+        if (disposed || isBusy || retryCompletion || game is null ||
+            currentItem is null || !Guid.TryParse(bin, out var categoryId))
+        {
+            return false;
+        }
 
-			game = sortingGame;
-			expiryPending = false;
-			retryCompletion = false;
-			showingFinalAnswer = false;
+        // Keep the submitted item so Otto refers to it when the next item appears.
+        var submittedItem = currentItem;
 
-			// Shuffle once per round so each item is shown at most once.
-			var items = sortingGame.Items.ToArray();
-			Random.Shared.Shuffle(items);
-			remainingItems = new Queue<GuestItemDto>(items);
-			currentItem = remainingItems.Dequeue();
+        // Only one answer can be submitted at a time.
+        isBusy = true;
 
-			// The next guest starts with a fresh avatar selection.
-			selectedAvatarKey = null;
-		}
-		catch (HttpRequestException)
-		{
-			feedback = "Spillet kunne ikke startes. Prøv igen.";
-		}
-		finally
-		{
-			isBusy = false;
-		}
-	}
+        try
+        {
+            var request = new AnswerRequest(submittedItem.Id, categoryId);
 
-	[JSInvokable]
-	public async Task<bool> HandleBinDrop(string bin)
-	{
-		if (disposed || isBusy || retryCompletion || game is null ||
-			currentItem is null || !Guid.TryParse(bin, out var categoryId))
-		{
-			return false;
-		}
+            using var response = await Http.PostAsJsonAsync(
+                $"api/v1/games/{game.GameId}/answers", request);
 
-		// Keep the submitted item so Otto refers to it when the next item appears.
-		var submittedItem = currentItem;
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                // Keep the countdown mounted so it can finish an expired round.
+                feedback = "Svaret kunne ikke registreres.";
+                return false;
+            }
 
-		// Only one answer can be submitted at a time.
-		isBusy = true;
+            response.EnsureSuccessStatusCode();
 
-		try
-		{
-			var request = new AnswerRequest(submittedItem.Id, categoryId);
+            var result = await response.Content.ReadFromJsonAsync<AnswerResultDto>();
+            if (result is null)
+            {
+                feedback = "Svaret fra spillet kunne ikke læses.";
+                return false;
+            }
 
-			using var response = await Http.PostAsJsonAsync(
-				$"api/v1/games/{game.GameId}/answers", request);
+            // Keep the countdown in sync with the deadline returned by the server.
+            game = game with { EndsAtUtc = result.EndsAtUtc };
 
-			if (response.StatusCode == HttpStatusCode.Conflict)
-			{
-				// Keep the countdown mounted so it can finish an expired round.
-				feedback = "Svaret kunne ikke registreres.";
-				return false;
-			}
+            var correctCategory = game.Categories
+                .FirstOrDefault(category => category.Id == result.CorrectCategoryId);
 
-			response.EnsureSuccessStatusCode();
+            if (result.IsCorrect)
+            {
+                feedback = correctCategory is null
+                    ? $"Rigtigt sorteret: {submittedItem.Name}!"
+                    : $"Rigtigt! {submittedItem.Name} hører til i {correctCategory.Name}.";
+            }
+            else
+            {
+                feedback = correctCategory is null
+                    ? $"{submittedItem.Name} kom i den forkerte spand. −2 sekunder."
+                    : $"{submittedItem.Name} hører til i {correctCategory.Name}. −2 sekunder.";
+            }
 
-			var result = await response.Content.ReadFromJsonAsync<AnswerResultDto>();
-			if (result is null)
-			{
-				feedback = "Svaret fra spillet kunne ikke læses.";
-				return false;
-			}
+            if (!string.IsNullOrWhiteSpace(result.Explanation))
+            {
+                feedback += $" {result.Explanation}";
+            }
 
-			// Keep the countdown in sync with the deadline returned by the server.
-			game = game with { EndsAtUtc = result.EndsAtUtc };
-
-			var correctCategory = game.Categories
-				.FirstOrDefault(category => category.Id == result.CorrectCategoryId);
-
-			if (result.IsCorrect)
-			{
-				feedback = correctCategory is null
-					? $"Rigtigt sorteret: {submittedItem.Name}!"
-					: $"Rigtigt! {submittedItem.Name} hører til i {correctCategory.Name}.";
-			}
-			else
-			{
-				feedback = correctCategory is null
-					? $"{submittedItem.Name} kom i den forkerte spand. −2 sekunder."
-					: $"{submittedItem.Name} hører til i {correctCategory.Name}. −2 sekunder.";
-			}
-
-			if (!string.IsNullOrWhiteSpace(result.Explanation))
-			{
-				feedback += $" {result.Explanation}";
-			}
-
-			if (result.IsGameCompleted || remainingItems.Count == 0)
-			{
+            if (result.IsGameCompleted || remainingItems.Count == 0)
+            {
 				// The answer is already saved. Give the guest time to read Otto's
 				// final feedback at the bins before opening the highscore screen.
-				showingFinalAnswer = true;
-				expiryPending = false;
-				await InvokeAsync(StateHasChanged);
-				await Task.Delay(FinalAnswerDuration);
+                showingFinalAnswer = true;
+                expiryPending = false;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(FinalAnswerDuration);
 
-				if (!disposed)
-				{
-					currentItem = null;
-					feedback = string.Empty;
-					showingFinalAnswer = false;
-				}
-			}
-			else
-			{
-				currentItem = remainingItems.Dequeue();
-			}
+                if (!disposed)
+                {
+                    currentItem = null;
+                    feedback = string.Empty;
+                    showingFinalAnswer = false;
+                }
+            }
+            else
+            {
+                currentItem = remainingItems.Dequeue();
+            }
 
 			// Both correct and incorrect answers consume the item.
 			// JavaScript can keep the submitted card hidden.
 			return true;
-		}
-		catch (HttpRequestException)
-		{
-			// Show the same item again so the guest can retry.
-			feedback = "Svaret kunne ikke bekræftes. Prøv igen.";
-			return false;
-		}
-		finally
-		{
-			isBusy = false;
+        }
+        catch (HttpRequestException)
+        {
+            feedback = "Svaret kunne ikke bekræftes. Prøv igen.";
+            return false;
+        }
+        finally
+        {
+            isBusy = false;
 
-			// Finish processing the answer before handling a pending timer expiry.
-			if (expiryPending)
-			{
-				expiryPending = false;
-				await CompleteExpiredGameAsync();
-			}
+            // Finish processing the answer before handling a pending timer expiry.
+            if (expiryPending)
+            {
+                expiryPending = false;
+                await CompleteExpiredGameAsync();
+            }
 
-			if (!disposed)
-			{
-				await InvokeAsync(StateHasChanged);
-			}
-		}
-	}
+            if (!disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
 
-	private async Task CompleteExpiredGameAsync()
-	{
-		if (disposed || game is null || currentItem is null || showingFinalAnswer)
-		{
-			return;
-		}
+    private async Task CompleteExpiredGameAsync()
+    {
+        if (disposed || game is null || currentItem is null || showingFinalAnswer)
+        {
+            return;
+        }
 
-		if (isBusy)
-		{
-			expiryPending = true;
-			return;
-		}
+        if (isBusy)
+        {
+            expiryPending = true;
+            return;
+        }
 
-		isBusy = true;
-		retryCompletion = false;
+        isBusy = true;
+        retryCompletion = false;
 
-		try
-		{
-			using var response = await Http.PostAsync(
-				$"api/v1/games/{game.GameId}/complete-expired", null);
+        try
+        {
+            using var response = await Http.PostAsync(
+                $"api/v1/games/{game.GameId}/complete-expired", null);
 
-			response.EnsureSuccessStatusCode();
+            response.EnsureSuccessStatusCode();
 
-			currentItem = null;
-			feedback = string.Empty;
-		}
-		catch (HttpRequestException)
-		{
-			retryCompletion = true;
-			feedback = "Runden kunne ikke afsluttes. Prøv igen.";
-		}
-		finally
-		{
-			isBusy = false;
-		}
-	}
+            currentItem = null;
+            feedback = string.Empty;
+        }
+		catch (HttpRequestException) // Show the same item again so the guest can retry.
+        {
+            retryCompletion = true;
+            feedback = "Runden kunne ikke afsluttes. Prøv igen.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
 
-	public async ValueTask DisposeAsync()
-	{
-		disposed = true;
-		expiryPending = false;
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        expiryPending = false;
 
-		componentReference?.Dispose();
+        componentReference?.Dispose();
 
-		if (dragModule is not null)
-		{
-			await dragModule.DisposeAsync();
-		}
-	}
+        if (dragModule is not null)
+        {
+            await dragModule.DisposeAsync();
+        }
+    }
 }

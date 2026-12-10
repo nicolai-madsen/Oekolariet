@@ -3,6 +3,7 @@
 @inject NotificationService Notifications
 
 <RadzenNotification />
+
 <section>
 	<h2>Quizzens indstillinger</h2>
 
@@ -29,6 +30,10 @@
 					   Disabled="@Disabled"
 					   Change="@((int seconds) => GameChanged.InvokeAsync(Game with { DurationSeconds = seconds }))" />
 	</RadzenStack>
+
+	@* Avatar choices are saved directly and apply the next time a guest opens the picker. *@
+	<AvatarCatalogEditor Disabled="@Disabled"
+						 UploadStateChanged="@UploadStateChanged" />
 
 	<h2 @ref="catalogHeading" tabindex="-1">
 		Katalog over genstande i sorteringsquizzen
@@ -115,7 +120,6 @@
 									Data="@Game.Categories"
 									TextProperty="@nameof(CategoryDto.Name)"
 									ValueProperty="@nameof(CategoryDto.Id)"
-									Value="@item.CorrectCategoryId"
 									Disabled="@Disabled"
 									ValueChanged="@(id => UpdateItemAsync(item.Id, current => current with { CorrectCategoryId = id }))" />
 
@@ -212,7 +216,7 @@
 		newItem = null;
 	}
 
-	private async Task AddItemAsync() // Add the new item to the catalog and reset the new-item form
+	private async Task AddItemAsync()
 	{
 		if (Disabled || newItem is null ||
 			string.IsNullOrWhiteSpace(newItem.Name) || newItem.MediaId is null)
@@ -221,12 +225,12 @@
 		}
 
 		var addedItem = newItem;
-		var items = Game.Items.Prepend(addedItem).ToList(); // Add the new item to the beginning of the list
+		var items = Game.Items.Prepend(addedItem).ToList();
 		newItem = null;
 
 		await GameChanged.InvokeAsync(Game with { Items = items });
 
-		Notifications.Notify(new NotificationMessage // Show a toast notification that the item was added
+		Notifications.Notify(new NotificationMessage
 		{
 			Severity = NotificationSeverity.Success,
 			Summary = $"{addedItem.Name} er tilføjet til kataloget.",
@@ -251,8 +255,7 @@
 		return GameChanged.InvokeAsync(Game with { Items = items });
 	}
 
-	// If Explanation is left empty, no talking bubble. If someone then enters "", that's (with strings) also null, but that will then give an empty talking bubble.
-	// This just normalizes an empty string "" to be null, so that problem gets solved.
+	// Store an empty explanation as null so the guest sees no empty speech bubble.
 	private static string? NullIfBlank(string? text) =>
 		string.IsNullOrWhiteSpace(text) ? null : text;
 }

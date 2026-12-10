@@ -1,0 +1,401 @@
+@using System.Net
+@using System.Net.Http.Json
+@using Oekolariet.Shared.Games
+@inject HttpClient Http
+@inject NotificationService Notifications
+
+<details class="avatar-editor">
+	<summary class="avatar-summary">
+		<span class="avatar-heading">Quizavatarer</span>
+
+		@if (loaded)
+		{
+			<span class="avatar-count" role="status">
+				@selected.Count af @RequiredCount valgt
+			</span>
+		}
+	</summary>
+
+	<div class="avatar-content">
+		@if (!loaded)
+		{
+			@if (busy)
+			{
+				<p role="status">Henter avatarer …</p>
+			}
+			else
+			{
+				<p class="avatar-error" role="alert">@error</p>
+				<RadzenButton Text="Prøv igen"
+							  Icon="refresh"
+							  Disabled="@Disabled"
+							  Click="@LoadAsync" />
+			}
+		}
+		else
+		{
+			<p class="avatar-help">
+				Vælg fem billeder til gæsternes avatarvælger.
+				Når du trykker <strong>Gem avatarvalg</strong>, gælder udvalget
+				næste gang en gæst åbner quizzen eller trykker <strong>Spil igen</strong>.
+			</p>
+
+			@if (error is not null)
+			{
+				<p class="avatar-error" role="alert">@error</p>
+			}
+
+			@if (needsReload)
+			{
+				<RadzenButton Text="Hent seneste katalog"
+							  Icon="refresh"
+							  Disabled="@Locked"
+							  Click="@LoadAsync" />
+			}
+
+			<div class="avatar-toolbar">
+				<RadzenButton Text="Tilføj avatar"
+							  Icon="add"
+							  ButtonStyle="ButtonStyle.Light"
+							  Disabled="@(Locked || adding)"
+							  Click="@StartAdding" />
+
+				<RadzenButton Text="Gem avatarvalg"
+							  Icon="save"
+							  Disabled="@(Locked || needsReload || !HasChanges || selected.Count != RequiredCount)"
+							  Click="@SaveAsync" />
+			</div>
+
+			@if (selected.Count != RequiredCount)
+			{
+				<p class="avatar-hint" role="status">
+					@SelectionHint
+				</p>
+			}
+
+			@if (adding)
+			{
+				<div class="avatar-upload">
+					<h3>Ny avatar</h3>
+
+					<ImagePicker MediaId="@newMediaId"
+								 MediaIdChanged="@SetNewMediaId"
+								 Disabled="@(Disabled || busy)"
+								 UploadStateChanged="@OnUploadStateChangedAsync" />
+
+					<div class="avatar-actions">
+						<RadzenButton Text="Tilføj til katalog"
+									  Icon="add"
+									  Disabled="@(Locked || newMediaId is null)"
+									  Click="@CreateAsync" />
+
+						<RadzenButton Text="Annuller"
+									  ButtonStyle="ButtonStyle.Light"
+									  Disabled="@Locked"
+									  Click="@CancelAdding" />
+					</div>
+				</div>
+			}
+
+			<div class="avatar-grid">
+				@for (var index = 0; index < catalog.Count; index++)
+				{
+					var avatar = catalog[index];
+					var number = index + 1;
+					var markedForDeletion = deleted.Contains(avatar.Key);
+					var isSelected = selected.Contains(avatar.Key);
+
+					<div @key="avatar.Key"
+						 class="avatar-card @(isSelected ? "is-selected" : "")">
+
+						<img class="avatar-image"
+							 src="@GetImageUrl(avatar.ImageUrl)"
+							 alt="@($"Avatar {number}")"
+							 width="88"
+							 height="88" />
+
+						@if (markedForDeletion)
+						{
+							<span class="delete-note">Slettes ved gem</span>
+
+							<button type="button"
+									class="avatar-link"
+									aria-label="@($"Fortryd sletning af avatar {number}")"
+									disabled="@Locked"
+									@onclick="() => UndoDelete(avatar.Key)">
+								Fortryd sletning
+							</button>
+						}
+						else
+						{
+							<label class="avatar-choice">
+								<input type="checkbox"
+									   checked="@isSelected"
+									   disabled="@Locked"
+									   aria-label="@($"Med i quizzen, avatar {number}")"
+									   @onchange="e => SetSelected(avatar.Key, e.Value is true)" />
+								Med i quizzen
+							</label>
+
+							<button type="button"
+									class="avatar-link"
+									aria-label="@($"Slet avatar {number} fra kataloget")"
+									disabled="@Locked"
+									@onclick="() => MarkForDeletion(avatar.Key)">
+								Slet fra katalog
+							</button>
+						}
+					</div>
+				}
+			</div>
+		}
+	</div>
+</details>
+
+@code {
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	[Parameter]
+	public EventCallback<bool> UploadStateChanged { get; set; }
+
+	private const int RequiredCount = 5;
+	private const string CatalogPath = "api/v1/avatars/catalog";
+
+	private List<AvatarCatalogEntryDto> catalog = [];
+	private HashSet<string> selected = new(StringComparer.Ordinal);
+
+	// Remember the checkbox state so undo restores the editor's last choice.
+	private readonly Dictionary<string, bool> pendingDeletion = new(StringComparer.Ordinal);
+
+	private IEnumerable<string> deleted => pendingDeletion.Keys;
+
+	private bool loaded;
+	private bool busy;
+	private bool uploading;
+	private bool adding;
+	private bool needsReload;
+	private Guid? newMediaId;
+	private string? error;
+
+	private bool Locked => Disabled || busy || uploading;
+
+	private bool HasChanges =>
+		pendingDeletion.Count > 0 ||
+		catalog.Any(avatar => avatar.IsActive != selected.Contains(avatar.Key));
+
+	private string SelectionHint
+	{
+		get
+		{
+			var difference = RequiredCount - selected.Count;
+
+			return difference switch
+			{
+				1 => "Vælg én avatar mere for at gemme.",
+				> 1 => $"Vælg {difference} avatarer mere for at gemme.",
+				-1 => "Fjern ét flueben for at gemme.",
+				_ => $"Fjern {-difference} flueben for at gemme."
+			};
+		}
+	}
+
+	protected override Task OnInitializedAsync() => LoadAsync();
+
+	private async Task LoadAsync()
+	{
+		if (busy)
+		{
+			return;
+		}
+
+		busy = true;
+		error = null;
+
+		try
+		{
+			var result = await Http.GetFromJsonAsync<List<AvatarCatalogEntryDto>>(CatalogPath);
+			catalog = result ?? [];
+			selected = catalog
+				.Where(avatar => avatar.IsActive)
+				.Select(avatar => avatar.Key)
+				.ToHashSet(StringComparer.Ordinal);
+
+			pendingDeletion.Clear();
+			needsReload = false;
+			loaded = true;
+		}
+		catch (HttpRequestException ex)
+		{
+			error = GetErrorMessage(ex, "Avatarkataloget kunne ikke hentes.");
+		}
+		finally
+		{
+			busy = false;
+		}
+	}
+
+	private string GetImageUrl(string imageUrl)
+	{
+		// Uploaded images come from the API; seeded images are static CMS assets.
+		var path = imageUrl.TrimStart('/');
+
+		return path.StartsWith("api/v1/media/", StringComparison.OrdinalIgnoreCase)
+			? new Uri(Http.BaseAddress!, path).ToString()
+			: imageUrl;
+	}
+
+	private void SetSelected(string key, bool value)
+	{
+		if (value)
+		{
+			selected.Add(key);
+		}
+		else
+		{
+			selected.Remove(key);
+		}
+	}
+
+	private void MarkForDeletion(string key)
+	{
+		pendingDeletion[key] = selected.Remove(key);
+	}
+
+	private void UndoDelete(string key)
+	{
+		if (pendingDeletion.Remove(key, out var wasSelected) && wasSelected)
+		{
+			selected.Add(key);
+		}
+	}
+
+	private void StartAdding()
+	{
+		newMediaId = null;
+		adding = true;
+	}
+
+	private void CancelAdding()
+	{
+		newMediaId = null;
+		adding = false;
+	}
+
+	private void SetNewMediaId(Guid? id)
+	{
+		newMediaId = id;
+	}
+
+	private async Task OnUploadStateChangedAsync(bool inProgress)
+	{
+		uploading = inProgress;
+		await UploadStateChanged.InvokeAsync(inProgress);
+	}
+
+	private async Task CreateAsync()
+	{
+		if (Locked || newMediaId is not Guid mediaId)
+		{
+			return;
+		}
+
+		busy = true;
+		error = null;
+
+		try
+		{
+			using var response = await Http.PostAsJsonAsync(
+				CatalogPath, new CreateAvatarRequest(mediaId));
+
+			response.EnsureSuccessStatusCode();
+
+			var created = await response.Content.ReadFromJsonAsync<AvatarCatalogEntryDto>();
+
+			if (created is null)
+			{
+				needsReload = true;
+				CancelAdding();
+				error = "Serveren oprettede avataren. Hent kataloget igen for at se den.";
+				return;
+			}
+
+			// Add the unchecked card without losing unsaved checkbox changes.
+			catalog.Add(created);
+			CancelAdding();
+			Notify("Avataren er tilføjet. Du kan nu vælge den i kataloget.");
+		}
+		catch (HttpRequestException ex)
+		{
+			error = GetErrorMessage(ex, "Avataren kunne ikke tilføjes til kataloget.");
+		}
+		finally
+		{
+			busy = false;
+		}
+	}
+
+	private async Task SaveAsync()
+	{
+		if (Locked || needsReload || !HasChanges || selected.Count != RequiredCount)
+		{
+			return;
+		}
+
+		busy = true;
+		error = null;
+
+		try
+		{
+			var request = new UpdateAvatarCatalogRequest(
+				selected.ToList(),
+				pendingDeletion.Keys.ToList());
+
+			using var response = await Http.PutAsJsonAsync(CatalogPath, request);
+			response.EnsureSuccessStatusCode();
+
+			// Reorder only after saving, so a focused card stays put while editing.
+			catalog = catalog
+				.Where(avatar => !pendingDeletion.ContainsKey(avatar.Key))
+				.Select(avatar => avatar with { IsActive = selected.Contains(avatar.Key) })
+				.OrderByDescending(avatar => avatar.IsActive)
+				.ThenBy(avatar => avatar.Key, StringComparer.Ordinal)
+				.ToList();
+
+			pendingDeletion.Clear();
+			Notify("Avatarvalget er gemt.");
+		}
+		catch (HttpRequestException ex)
+		{
+			needsReload = ex.StatusCode == HttpStatusCode.Conflict;
+			error = GetErrorMessage(ex, "Avatarvalget kunne ikke gemmes. Prøv igen.");
+		}
+		finally
+		{
+			busy = false;
+		}
+	}
+
+	private static string GetErrorMessage(HttpRequestException ex, string fallback)
+	{
+		return ex.StatusCode switch
+		{
+			HttpStatusCode.Unauthorized => "Dit login er udløbet. Log ind igen.",
+			HttpStatusCode.Forbidden => "Du har ikke adgang til at redigere avatarerne.",
+			HttpStatusCode.NotFound => "Billedet eller kataloget kunne ikke findes.",
+			HttpStatusCode.Conflict =>
+				"Kataloget er ændret. Hent seneste katalog for at nulstille dine lokale valg og vælge igen.",
+			_ => fallback
+		};
+	}
+
+	private void Notify(string message)
+	{
+		Notifications.Notify(new NotificationMessage
+		{
+			Severity = NotificationSeverity.Success,
+			Summary = message,
+			Duration = 3000
+		});
+	}
+}

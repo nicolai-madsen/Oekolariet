@@ -1,0 +1,58 @@
+/* CSS for QuizAvatarPicker component */
+.avatar-picker {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+  .avatar-picker h2,
+  .avatar-picker p {
+    margin: 0;
+  }
+
+.avatar-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.avatar-button {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  border: 3px solid #ccc;
+  border-radius: 0.75rem;
+  background: white;
+  cursor: pointer;
+}
+
+  .avatar-button img {
+    display: block;
+    object-fit: contain;
+  }
+
+  .avatar-button[aria-pressed="true"] {
+    border-color: #356344;
+    background: #f0f6ee;
+  }
+
+  .avatar-button:focus-visible,
+  .retry-button:focus-visible {
+    outline: 3px solid #1b1b1b;
+    outline-offset: 3px;
+  }
+
+  .avatar-button:disabled {
+    cursor: default;
+  }
+
+.retry-button {
+  padding: 0.5rem 1rem;
+  border: 1px solid #356344;
+  border-radius: 0.5rem;
+  background: white;
+  color: #274c33;
+  cursor: pointer;
+}
