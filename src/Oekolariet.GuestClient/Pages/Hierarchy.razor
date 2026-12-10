@@ -14,7 +14,6 @@ else if (_version is null)
 }
 else
 {
-    @* page-bg, page-banner, page-layout, otto-bubble, bubble-text and otto-img are shared from app.css *@
     <main class="page-bg hierarchy-page" style="@Exhibition.PageStyle(_version.Theme)">
         <BackLink />
         <RadzenStack AlignItems="AlignItems.Center">
@@ -25,11 +24,9 @@ else
 
         <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
 
-            @* Left: the pyramid *@
             <RadzenColumn Size="12" SizeMD="7">
                 <div class="pyramid-wrap">
 
-                    @* Layer 1: the decorative paper triangle (not clickable) *@
                     <div class="pyramid-frame" aria-hidden="true">
                         <div class="pyramid">
                             @for (var i = 0; i < _steps.Count; i++)
@@ -41,7 +38,6 @@ else
                         </div>
                     </div>
 
-                    @* Layer 2: the buttons with the white labels, on top of the triangle *@
                     <div class="pyramid-buttons">
                         @for (var i = 0; i < _steps.Count; i++)
                         {
@@ -63,24 +59,32 @@ else
             @* Right: Otto and his speech bubble *@
             <RadzenColumn Size="12" SizeMD="5">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
-                    <RadzenCard class="otto-bubble hierarchy-bubble">
-                        @if (_selectedStep is null)
-                        {
-                            <p class="bubble-text">@_intro?.Body</p>
-                        }
-                        else
-                        {
-                            <h2 class="bubble-title">@_selectedStep.Title</h2>
-                            <p class="bubble-text">@_selectedStep.Body</p>
 
-                            @if (_selectedStep.MediaId is { } stepImageId)
+
+                    @if (ShowBubble)
+                    {
+                        <RadzenCard class="otto-bubble hierarchy-bubble">
+
+
+                            @if (_selectedStep is null)
                             {
-                                <img class="bubble-image" src="@Exhibition.MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
+                                <p class="bubble-text">@_intro?.Body</p>
+                            }
+                            else
+                            {
+                                <h2 class="bubble-title">@_selectedStep.Title</h2>
+                                <p class="bubble-text">@_selectedStep.Body</p>
+
+                                @if (_selectedStep.MediaId is { } stepImageId)
+                                {
+                                    <img class="bubble-image" src="@Exhibition.MediaUrl(stepImageId)" alt="@_selectedStep.Title" />
+                                }
+
                             }
 
-                            @* TODO: QUIZ *@
-                        }
-                    </RadzenCard>
+
+                        </RadzenCard>
+                    }
 
                     <RadzenImage Path="@OttoImage"
                                  AlternateText="@_guide?.Title"
@@ -97,10 +101,9 @@ else
     private const string IntroKey = "hierarchy-intro";
     private const string GuideKey = "guide";
 
-    // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage)
+    // Backup picture, only used when no picture is uploaded in the CMS
     private const string DefaultOttoImage = "images/otto-walk.png";
 
-    // Design only: each step's colour, found by Key (earthy colours like a paper collage).
     private const string DefaultColor = "#4F7A33";
     private static readonly Dictionary<string, string> StepColors = new()
     {
@@ -115,8 +118,8 @@ else
     private string? _error;
 
     private TileDto? _area;               // the front-page tile "hierarchy"
-    private TileDto? _intro;              // Otto's welcome
-    private TileDto? _guide;              // the exhibition's guide (Otto): name and default picture
+    private TileDto? _intro;              
+    private TileDto? _guide;              
     private List<TileDto> _steps = [];    // the five steps, sorted by Order
     private TileDto? _selectedStep;       // null = nothing selected yet
 
@@ -152,28 +155,29 @@ else
 
     private bool IsSelected(TileDto step) => _selectedStep?.Key == step.Key;
 
+    private bool ShowBubble =>
+        _selectedStep is null
+            ? !string.IsNullOrWhiteSpace(_intro?.Body)
+            : !string.IsNullOrWhiteSpace(_selectedStep.Title)
+              || !string.IsNullOrWhiteSpace(_selectedStep.Body)
+              || _selectedStep.MediaId is not null;
+
     private static string ColorFor(TileDto step) =>
         StepColors.GetValueOrDefault(step.Key, DefaultColor);
 
-    // 1. This page's own picture (the intro tile), e.g. Otto walking
-    // 2. Otherwise the guide's picture for the whole exhibition
-    // 3. Otherwise the default that ships with the app
+    //Default image
     private string OttoImage =>
         (_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
 
-    // The bottom layer (the point of the triangle) is a bit taller, so its label has room.
     private string GrowFor(int index) => index == _steps.Count - 1 ? "1.35" : "1";
 
-    // The labels lean a little left or right, like stickers.
     private static int TiltFor(int index) => index % 2 == 0 ? -2 : 2;
 
-    // A torn top edge for each paper layer: a zigzag polygon with random dips.
-    // The seed is the index, so every layer always gets the same edge (no flicker on re-render).
     private static string TornEdgeFor(int index)
     {
         if (index == 0)
         {
-            return "none"; // the top layer has no layer above it
+            return "none"; 
         }
 
         var random = new Random(index * 7919);
