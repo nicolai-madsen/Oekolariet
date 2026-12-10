@@ -41,6 +41,13 @@
 							  ButtonStyle="ButtonStyle.Success"
 							  Click="@PublishAsync"
 							  Disabled="@DraftActionsDisabled" />
+
+				<RadzenButton Text="Kassér kladde"
+							  Icon="delete"
+							  ButtonStyle="ButtonStyle.Danger"
+							  Variant="Variant.Outlined"
+							  Click="@DiscardAsync"
+							  Disabled="@DraftActionsDisabled"/>
 			</div>
 		}
 	</header>
@@ -322,6 +329,43 @@
 			}
 
 			await HandleDraftActionErrorAsync(ex, "Kunne ikke udgive kladden.");
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task DiscardAsync()
+	{
+		if (_draft is null || DraftActionsDisabled)
+		{
+			return;
+		}
+
+		var confirmed = await JS.InvokeAsync<bool>("confirm",
+			"Vil du kassere kladden? Alle ikke-udgivne ændringer går tabt. Udstillings-skærmen viser stadig den udgivne version.");
+
+		if (!confirmed)
+		{
+			return;
+		}
+
+		_busy = true;
+		_message = null;
+
+		try
+		{
+			var deleted = await Drafts.DiscardAsync(ExhibitionId);
+
+			_draft = null;
+			_etag = null;
+			_conflict = false;
+			_message = deleted ? "Kladden er kasseret." : "Kladden var allerede kasseret eller udgivet.";
+		}
+		catch (HttpRequestException ex)
+		{
+			await HandleDraftActionErrorAsync(ex, "Kunne ikke kassere kladden.");
 		}
 		finally
 		{

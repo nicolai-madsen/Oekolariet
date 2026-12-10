@@ -72,6 +72,21 @@ public sealed class DraftClient(HttpClient http)
             ?? throw new InvalidOperationException("The API returned 201 without a version.");
     }
 
+    // DELETE discards the draft. The active version remains untouched.
+    // Returns false if the draft is already gone.
+    public async Task<bool> DiscardAsync(Guid exhibitionId, CancellationToken ct = default)
+    {
+        using var response = await http.DeleteAsync($"api/v1/exhibitions/{exhibitionId}/draft", ct);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     // Used by: Get(), Create() and Replace().
     // The response body becomes the DraftDto and the Header becomes ETag.
     private static async Task<DraftWithETag> ReadDraftWithETagAsync(HttpResponseMessage response, CancellationToken ct)
