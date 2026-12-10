@@ -1,0 +1,138 @@
+@page "/tilbud"
+@using Oekolariet.Shared.Exhibitions
+@inject ExhibitionClient Exhibition
+<PageTitle>@Title</PageTitle>
+
+<main class="page-bg offer-selection-page" style="@(_version is null ? null : Exhibition.PageStyle(_version.Theme))">
+    <BackLink />
+@if (_error is not null)
+{
+    <p class="error page-message">@_error</p>
+}
+else if (_version is null)
+{
+    <p class="page-message">@GuestMessages.Loading</p>
+}
+else
+{
+
+        @if (Title is { } title)
+        {
+            <RadzenStack AlignItems="AlignItems.Center">
+                <RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" class="page-banner">
+                    @title
+                </RadzenText>
+            </RadzenStack>
+        }
+
+        <RadzenRow Gap="2rem" AlignItems="AlignItems.Center" class="page-layout">
+
+            @* Left: one piece of paper per offer, 2 x 2 *@
+            <RadzenColumn Size="12" SizeMD="7">
+                @if (_offers.Count == 0)
+                {
+                    @* No offers configured yet: say so, instead of an empty grid *@
+                    <p class="box-note">@GuestMessages.NoOffers</p>
+                }
+                else
+                {
+                    <div class="offer-grid">
+                        @for (var i = 0; i < _offers.Count; i++)
+                        {
+                            var offer = _offers[i];
+
+                            <a href="@($"/tilbud/{Uri.EscapeDataString(offer.Key)}")"
+                               class="offer-note"
+                               style="--tilt: @(i % 2 == 0 ? -1 : 1)deg;">
+                                <div class="offer-paper"
+                                     style="background-color: @OfferPresentation.ColorFor(offer); clip-path: @OfferPresentation.TornEdgeFor(offer);">
+
+                                    <span class="sticker" style="--sticker-tilt: @(i % 2 == 0 ? 2 : -2)deg;">
+                                        @(string.IsNullOrWhiteSpace(offer.Title) ? $"{GuestMessages.OfferFallbackTitle} {i + 1}" : offer.Title)
+                                    </span>
+
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+            </RadzenColumn>
+
+            @* Right: Otto and his speech bubble *@
+            <RadzenColumn Size="12" SizeMD="5">
+                <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
+
+                    @* No text = no bubble. Otto himself is always visible (below, outside the if) *@
+                    @if (OttoText is { } text)
+                    {
+                        <RadzenCard class="otto-bubble offer-selection-bubble">
+                            <p class="bubble-text">@text</p>
+                        </RadzenCard>
+                    }
+
+                    <RadzenImage Path="@OttoImage"
+                                 AlternateText="@_guide?.Title"
+                                 class="otto-img offer-selection-otto" />
+                </RadzenStack>
+            </RadzenColumn>
+        </RadzenRow>
+}
+    </main>
+
+@code {
+    private const string AreaKey = "offer";        // the front-page tile, its children are the offers
+    private const string IntroKey = "offer-intro"; // Ottos text on this page
+    private const string TipKey = "offer-tip";     // Otto's text on an offer's page, not an offer
+    private const string GuideKey = "guide";       // the exhibition's guide: name and default picture
+
+    private const string DefaultOttoImage = "images/otto-walk.png";
+
+    private ActiveVersionDto? _version;
+    private string? _error;
+
+    private TileDto? _area;
+    private TileDto? _intro;
+    private TileDto? _guide;
+    private List<TileDto> _offers = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _version = await Exhibition.GetActiveVersionAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        if (_version is null)
+        {
+            _error = GuestMessages.LoadFailed;
+            return;
+        }
+
+        _area = _version.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+        _intro = _version.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+        _guide = _version.Tiles.FirstOrDefault(t => t.Key == GuideKey);
+
+        // The offers: the children of "offer", except Otto's two texts
+        _offers = _version.Tiles
+            .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey && t.Key != TipKey)
+            .OrderBy(t => t.Order)
+            .ToList();
+    }
+
+    // The area's title, or null = no banner.
+    private string? Title =>
+        _area?.Title is { } title && !string.IsNullOrWhiteSpace(title) ? title : null;
+
+    // Otto's intro text, or null = no bubble.
+    private string? OttoText =>
+        _intro?.Body is { } body && !string.IsNullOrWhiteSpace(body) ? body : null;
+
+    // 1. This page's own picture (the intro tile)  2. the guide's picture  3. the app's default
+    private string OttoImage =>
+        (_intro?.MediaId ?? _guide?.MediaId) is { } id ? Exhibition.MediaUrl(id) : DefaultOttoImage;
+}

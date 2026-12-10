@@ -2,6 +2,7 @@ using Oekolariet.Application.Common;
 using Oekolariet.Application.Common.Errors;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Shared.Exhibitions;
+using Oekolariet.Domain.Content;
 
 namespace Oekolariet.Application.Drafts;
 
@@ -12,7 +13,7 @@ public sealed class PublishDraftHandler(
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
-    public async Task<VersionSummaryDto> HandleAsync(Guid exhibitionId, string userEmail, CancellationToken ct)
+    public async Task<VersionSummaryDto> HandleAsync(Guid exhibitionId, string userEmail, byte[] expectedRowVersion, CancellationToken ct)
     {
         var exhibition = await exhibitions.GetByIdAsync(exhibitionId, ct);
         // Archived exhibitions cannot be published, so we treat them as non-existing/deleted.
@@ -24,7 +25,11 @@ public sealed class PublishDraftHandler(
         var draft = await drafts.GetByExhibitionIdAsync(exhibitionId, ct)
             ?? throw new NotFoundException("Kladde", exhibitionId);
 
-        var errors = draft.Content.Game.ValidateForPublish();
+        drafts.SetExpectedRowVersion(draft, expectedRowVersion);
+
+        var errors = draft.Content.Game.ValidateForPublish()
+            .Concat(TileValidator.ValidateForPublish(draft.Content.Tiles))
+            .ToList();
         if (errors.Count > 0)
         {
             throw new UnprocessableException(errors);

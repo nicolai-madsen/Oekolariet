@@ -1,4 +1,4 @@
-# ADR-0006: Exhibition and ExhibitionVersion as seperate aggregates
+# ADR-0006: Exhibition and ExhibitionVersion as separate aggregates
 
 **Status:** Accepted
 

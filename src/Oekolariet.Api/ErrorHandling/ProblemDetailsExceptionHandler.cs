@@ -24,6 +24,7 @@ internal sealed class ProblemDetailsExceptionHandler(
             ValidationException => (StatusCodes.Status400BadRequest, "Ugyldig forespørgsel"),
             FileTooLargeException => (StatusCodes.Status413PayloadTooLarge, "Filen er for stor"),
             UnsupportedFileTypeException => (StatusCodes.Status415UnsupportedMediaType, "Filtypen understøttes ikke"),
+            ConcurrencyConflictException => (StatusCodes.Status412PreconditionFailed, "Kladden er ændret af en anden"),
             _ => (0, string.Empty),
         };
 

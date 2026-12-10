@@ -1,0 +1,73 @@
+@using System.Net
+@using Oekolariet.CmsClient.Services
+@inject DraftClient Drafts
+
+@* Shown when the exhibition has no draft. Used on the journey page,
+   so the editor can create the draft there too (the Kladde page has its own button). *@
+<section>
+    <p>Der er ingen kladde for denne udstilling endnu.</p>
+
+    @if (_error is not null)
+    {
+        <p role="alert">@_error</p>
+    }
+
+    <RadzenButton Text="Opret kladde"
+                  Icon="add"
+                  Click="@CreateDraftAsync"
+                  Disabled="@_creating" />
+</section>
+
+@code {
+    [Parameter] public Guid ExhibitionId { get; set; }
+
+    // Gives the new (or already existing) draft and its ETag to the page
+    [Parameter] public EventCallback<DraftWithETag> DraftReady { get; set; }
+
+    // The API said 401, so the page logs out
+    [Parameter] public EventCallback LoginExpired { get; set; }
+
+    private bool _creating;
+    private string? _error;
+
+    private async Task CreateDraftAsync()
+    {
+        _creating = true;
+        _error = null;
+
+        try
+        {
+            DraftWithETag? draft;
+
+            try
+            {
+                draft = await Drafts.CreateAsync(ExhibitionId);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+            {
+                // 409: someone created it in another tab in the meantime, so just use that one
+                draft = await Drafts.GetAsync(ExhibitionId);
+            }
+
+            if (draft is null)
+            {
+                _error = "Kunne ikke hente kladden. Prøv igen.";
+                return;
+            }
+
+            await DraftReady.InvokeAsync(draft);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await LoginExpired.InvokeAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Kunne ikke oprette kladden. Prøv igen.";
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+}

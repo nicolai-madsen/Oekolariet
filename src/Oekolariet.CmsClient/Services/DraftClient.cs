@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Oekolariet.Shared.Drafts;
 using Oekolariet.Shared.Exhibitions;
@@ -9,7 +10,7 @@ namespace Oekolariet.CmsClient.Services;
 public sealed class DraftClient(HttpClient http)
 {
     // Method returns null if an exhibition has no draft (which is a valid state, not an error)
-    public async Task<DraftDto?> GetAsync(Guid exhibitionId, CancellationToken ct = default)
+    public async Task<DraftWithETag?> GetAsync(Guid exhibitionId, CancellationToken ct = default)
     {
         // "using" is IDispoable, so the data is removed from memory, when its done being used.
         using var response = await http.GetAsync($"api/v1/exhibitions/{exhibitionId}/draft", ct); 
@@ -21,37 +22,59 @@ public sealed class DraftClient(HttpClient http)
 
         response.EnsureSuccessStatusCode(); // throw an exception if the response's status code is not a success status code.
 
-        return await response.Content.ReadFromJsonAsync<DraftDto>(ct);
+        return await ReadDraftWithETagAsync(response, ct);
     }
 
     // POST creates a draft as a copy of the active version (will just be empty, if there isnt a version to copy from)
-    public async Task<DraftDto> CreateAsync(Guid exhibitionId, CancellationToken ct = default) // return type is not nullable here, cuz' a succesfull POST can ONLY return a draft.
+    public async Task<DraftWithETag> CreateAsync(Guid exhibitionId, CancellationToken ct = default) // return type is not nullable here, cuz' a succesfull POST can ONLY return a draft.
     {
         using var response = await http.PostAsync($"api/v1/exhibitions/{exhibitionId}/draft", content: null, ct);
 
         response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadFromJsonAsync<DraftDto>(ct) ?? throw new InvalidOperationException("The API returrned 201 without a draft.");
+        return await ReadDraftWithETagAsync(response, ct);
     }
 
     // PUT replaces the whole draft content. The API returns the saved draft.
-    public async Task<DraftDto> ReplaceAsync(DraftDto draft, CancellationToken ct = default)
+    // PUT needs If-Match, so we build the request ourselves (PutAsJsonAsync can't set headers)
+    public async Task<DraftWithETag> ReplaceAsync(DraftDto draft, EntityTagHeaderValue etag, CancellationToken ct = default)
     {
-        using var response = await http.PutAsJsonAsync($"api/v1/exhibitions/{draft.ExhibitionId}/draft", draft, ct);
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"api/v1/exhibitions/{draft.ExhibitionId}/draft")
+        {
+            Content = JsonContent.Create(draft)
+        };
 
-        response.EnsureSuccessStatusCode();
+        request.Headers.IfMatch.Add(etag);
 
-        return await response.Content.ReadFromJsonAsync<DraftDto>(ct)
-            ?? throw new InvalidOperationException("The API returned 200 without a draft.");
+        using var response = await http.SendAsync(request, ct);
+
+        response.EnsureSuccessStatusCode(); // Throws HttpRequestException on non-200 codes, like 412, which the page catches.
+        return await ReadDraftWithETagAsync(response, ct);
     }
 
     // POST /publish turns the draft into a new live version (and the draft is then removed)
-    public async Task<VersionSummaryDto> PublishAsync(Guid exhibitionId, CancellationToken ct = default)
+    public async Task<VersionSummaryDto> PublishAsync(Guid exhibitionId, EntityTagHeaderValue etag, CancellationToken ct = default)
     {
-        using var response = await http.PostAsync($"api/v1/exhibitions/{exhibitionId}/draft/publish", content: null, ct);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/v1/exhibitions/{exhibitionId}/draft/publish");
+        request.Headers.IfMatch.Add(etag);
+
+        using var response = await http.SendAsync(request, ct);
 
         response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<VersionSummaryDto>(ct)
+            ?? throw new InvalidOperationException("The API returned 201 without a version.");
+    }
 
-        return await response.Content.ReadFromJsonAsync<VersionSummaryDto>(ct) ?? throw new InvalidOperationException("The API returned 201 without a version.");
+    // Used by: Get(), Create() and Replace().
+    // The response body becomes the DraftDto and the Header becomes ETag.
+    private static async Task<DraftWithETag> ReadDraftWithETagAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        var draft = await response.Content.ReadFromJsonAsync<DraftDto>(ct)
+            ?? throw new InvalidOperationException("The API returned no draft.");
+
+        var etag = response.Headers.ETag
+            ?? throw new InvalidOperationException("The API returned no ETag. Is ETag exposed in CORS?");
+
+        return new DraftWithETag(draft, etag);
     }
 }

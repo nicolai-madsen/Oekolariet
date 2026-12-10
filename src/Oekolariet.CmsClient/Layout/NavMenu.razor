@@ -34,7 +34,7 @@
 			</NavLink>
 		</div>
 
-		@* Group the two draft pages under a non-interactive heading. *@
+		@* Group the draft pages under a non-interactive heading. *@
 		@if (_hasExhibitionId)
 		{
 			<div class="nav-item px-3">
@@ -59,11 +59,28 @@
 							Quiz
 						</NavLink>
 					</li>
+					<li>
+						<NavLink class="nav-link"
+								 href="@($"exhibitions/{_exhibitionId}/materialernes-rejse")"
+								 Match="NavLinkMatch.All"
+								 @onclick="CloseNavMenu">
+							Materialernes rejse
+						</NavLink>
+					</li>
+                    <li>
+                        <NavLink class="nav-link"
+                                    href="@($"exhibitions/{_exhibitionId}/draft/tilbud")"
+                                    Match="NavLinkMatch.All"
+                                    @onclick="CloseNavMenu">
+                            Tilbud
+                        </NavLink>
+                    </li>
+
 				</ul>
 			</div>
 		}
 
-		@* A button, not a link, because it must log out before it changes page *@
+		@* Log out before navigating to the login page. *@
 		<div class="nav-item px-3 logout-item">
 			<button type="button" class="nav-link btn btn-link logout" @onclick="Logout">
 				Log ud (@Auth.Email)

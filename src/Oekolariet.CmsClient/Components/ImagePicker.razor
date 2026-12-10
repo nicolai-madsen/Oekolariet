@@ -14,7 +14,8 @@
 		<RadzenText TextStyle="TextStyle.Body2">Intet billede</RadzenText>
 	}
 
-	@* The input stays keyboard accessible. The label opens the file dialog. *@
+	@* The browser's own file button is always in the browser's language. We hide it visually,
+       but it can still get keyboard focus (Tab + Enter), and the label shows the focus. *@
 	<div class="image-picker">
 		<InputFile id="@_inputId"
 				   class="file-input"
@@ -50,12 +51,17 @@
 	// Same limit as ImageFileValidator.MaxSizeBytes in the API (5 MB).
 	private const long MaxSizeBytes = 5 * 1024 * 1024;
 
+	// Together these parameters let the parent use @bind-MediaId.
 	[Parameter] public Guid? MediaId { get; set; }
 	[Parameter] public EventCallback<Guid?> MediaIdChanged { get; set; }
+
+	// Turns the picker off, e.g. while the page is saving.
 	[Parameter] public bool Disabled { get; set; }
+
+	// Tells the page when an upload starts and ends so it can wait before saving.
 	[Parameter] public EventCallback<bool> UploadStateChanged { get; set; }
 
-	// Each picker needs its own input ID so its label opens the correct file dialog.
+	// Each picker needs its own id so its label opens the correct file input.
 	private readonly string _inputId = $"image-{Guid.NewGuid()}";
 
 	private bool _isUploading;
@@ -88,7 +94,8 @@
 
 			if (result.IsSuccess)
 			{
-				// Update the draft before telling the page it can save again.
+				// Update the draft before the page can save again.
+				// Keep the old image because other content may still reference it.
 				await MediaIdChanged.InvokeAsync(result.Media!.Id);
 			}
 			else
@@ -99,6 +106,8 @@
 		finally
 		{
 			_isUploading = false;
+
+			// Let the page know the upload has ended even if it failed.
 			await UploadStateChanged.InvokeAsync(false);
 		}
 	}

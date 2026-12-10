@@ -83,6 +83,7 @@ else
                         }
                         else
                         {
+                            <h2 class="bubble-title">@_intro?.Title</h2>
                             <p class="bubble-text">@_intro?.Body</p>
                         }
                     </RadzenCard>
@@ -105,7 +106,9 @@ else
                     }
                     else
                     {
-                        <video src="@GetVideoUrl()" controls autoplay @onerror="OnVideoError"></video>
+                        <video src="@GetVideoUrl()" controls autoplay muted
+                               onloadedmetadata="this.muted = true"
+                               @onerror="OnVideoError"></video>
                     }
 
                     <RadzenButton Text="Luk" Click="@CloseVideo" />
@@ -123,10 +126,9 @@ else
 
     // Backup picture, only used when no picture is uploaded in the CMS (see OttoImage).
     private const string DefaultOttoImage = "images/otto-default.png";
-
+   
     private ActiveVersionDto? _version;
     private string? _error;
-
 
     private TileDto? _area;    // the front-page tile "journey"
     private TileDto? _intro;   // Otto's welcome on this page

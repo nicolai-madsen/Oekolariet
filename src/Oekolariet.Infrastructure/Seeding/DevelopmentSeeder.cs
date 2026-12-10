@@ -91,7 +91,20 @@ internal static class DevelopmentSeeder
                 Body: "Varmt, varmere, varmest! Nu smelter metallet.", MediaId: null),
             new Tile("journey-aluminium-6", ParentKey: "journey-aluminium", Order: 6, "Nyt produkt",
                 Body: "Tadaa! Metallet bliver til nye ting, måske en ny dåse.", MediaId: null),
+                            // Otto on the overview page
+            new Tile("offer-intro", ParentKey: "offer", Order: 0, "Otto siger:",
+                Body: "På RessourceCenter Vejle kan du opleve, undersøge og lære mere om affald, ressourcer, genbrug og genanvendelse.",
+                MediaId: null),
 
+            // Læringsbroen
+            new Tile("offer-bridge", ParentKey: "offer", Order: 1, "Læringsbroen", Body: null, MediaId: null),
+
+            new Tile("offer-bridge-otto", ParentKey: "offer-bridge", Order: 0, "Otto anbefaler",
+                Body: "Se godt efter: Kan du følge affaldets vej?", MediaId: null),
+
+            new Tile("offer-bridge-about", ParentKey: "offer-bridge", Order: 1, "Hvad kan du opleve?",
+                Body: "PLADSHOLDER: Økolariet skriver teksten i CMS'et.", MediaId: null),
+        
             // The exhibition's guide (mascot). Name and picture are content, so another exhibition can have another guide.
             new Tile("guide", ParentKey: null, Order: 0, "Otto Odder", Body: null, MediaId: null)
             ],

@@ -2,6 +2,7 @@
 @page "/exhibitions/{ExhibitionId:guid}/draft/{Section}"
 
 @using System.Net
+@using System.Net.Http.Headers
 @using Oekolariet.CmsClient.Components
 @using Oekolariet.CmsClient.Services
 @using Oekolariet.Shared.Drafts
@@ -59,6 +60,11 @@
 					 AllowClose="false">
 			@_message
 		</RadzenAlert>
+	}
+
+	@if (_conflict)
+	{
+		<RadzenButton Text="Hent nyeste version" Icon="refresh" Click="@LoadDraftAsync"/>
 	}
 
 	@if (_loading)
@@ -131,6 +137,8 @@
 
 	private Guid? _loadedExhibitionId;
 	private DraftDto? _draft;
+	private EntityTagHeaderValue? _etag; // the version of _draft that server gave us
+	private bool _conflict; // true after a 412, shows the "fetch newest" button
 	private bool _loading = true;
 	private string? _error;
 
@@ -160,24 +168,31 @@
 		}
 	}
 
-	// OnParametersSetAsync() is chosen over OnInitializedAsync().
 	// If you navigate to another draft for another exhibition (only 1 draft pr. exhibition), Blazor will reuse the component.
+	// Method also runs when only Section changes (Front Page -> Quiz and so on).
+	// Both sections edit the same draft, so only reload when the exhibition changes, otherwise switching sections would throw away unsaved edits. 
 	protected override async Task OnParametersSetAsync()
 	{
-		// Both menu links edit the same draft. Keep pending edits when switching sections.
 		if (_loadedExhibitionId == ExhibitionId)
 		{
 			return;
 		}
+		await LoadDraftAsync();
+	}
 
+	// Method is also called directly by "Hent nyeste version" button, which should also reload the page anyways.
+	private async Task LoadDraftAsync()
+	{
 		_loading = true;
 		_error = null;
 		_message = null;
-		_draft = null;
+		_conflict = false;
 
 		try
 		{
-			_draft = await Drafts.GetAsync(ExhibitionId);
+			var result = await Drafts.GetAsync(ExhibitionId);
+			_draft = result?.Draft;
+			_etag = result?.ETag;
 			_loadedExhibitionId = ExhibitionId;
 		}
 		catch (HttpRequestException ex)
@@ -190,7 +205,7 @@
 
 			_error = "Kunne ikke hente kladden. Tjek API status";
 		}
-		finally // gotta get set _loading to false eventually, even if it fails
+		finally // gotta set _loading to false eventually, even if it fails
 		{
 			_loading = false;
 		}
@@ -204,7 +219,9 @@
 
 		try
 		{
-			_draft = await Drafts.CreateAsync(ExhibitionId);
+			var result = await Drafts.CreateAsync(ExhibitionId);
+			_draft = result.Draft;
+			_etag = result.ETag;
 		}
 		catch (HttpRequestException ex)
 		{
@@ -238,7 +255,7 @@
 
 	private async Task SaveAsync()
 	{
-		if (_draft is null || DraftActionsDisabled)
+		if (_draft is null || _etag is null || DraftActionsDisabled)
 		{
 			return;
 		}
@@ -248,12 +265,21 @@
 
 		try
 		{
+			var result = await Drafts.ReplaceAsync(_draft, _etag);
 			// The API returns the saved draft (new UpdatedAt/Updatedby), so we use that
-			_draft = await Drafts.ReplaceAsync(_draft);
+			_draft = result.Draft;
+			_etag = result.ETag; // Every save = new version, so we must store the new ETag
 			_message = "Kladden er gemt.";
 		}
 		catch (HttpRequestException ex)
 		{
+			if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+			{
+				_conflict = true;
+				_message = "Kladden er ændret af en anden. Hent den nyeste version. Dine ikke-gemte ændringer går tabt.";
+				return;
+			}
+
 			await HandleDraftActionErrorAsync(ex, "Kunne ikke gemme kladden.");
 		}
 		finally
@@ -264,7 +290,7 @@
 
 	private async Task PublishAsync()
 	{
-		if (_draft is null || DraftActionsDisabled)
+		if (_draft is null || _etag is null || DraftActionsDisabled)
 		{
 			return;
 		}
@@ -274,17 +300,27 @@
 
 		try
 		{
-			// publish uses the draft on the SERVER, not what is on the screen.
-			await Drafts.ReplaceAsync(_draft);
+			var saved = await Drafts.ReplaceAsync(_draft, _etag);
 
-			var version = await Drafts.PublishAsync(ExhibitionId);
+			_draft = saved.Draft;
+			_etag = saved.ETag;
+
+			var version = await Drafts.PublishAsync(ExhibitionId, saved.ETag);
 
 			// The server removed the draft, so we do the same here
 			_draft = null;
+			_etag = null;
 			_message = $"Version {version.VersionNumber} er udgivet.";
 		}
 		catch (HttpRequestException ex)
 		{
+			if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+			{
+				_conflict = true;
+				_message = "Kladden er ændret af en anden. Hent den nyeste version. Dine ikke-gemte ændringer går tabt.";
+				return;
+			}
+
 			await HandleDraftActionErrorAsync(ex, "Kunne ikke udgive kladden.");
 		}
 		finally

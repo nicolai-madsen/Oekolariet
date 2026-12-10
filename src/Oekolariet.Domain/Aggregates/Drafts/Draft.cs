@@ -11,6 +11,10 @@ public sealed class Draft
     public DateTime UpdatedAt { get; private set; }
     public string UpdatedBy { get; private set; } = string.Empty;
 
+    // Optimistic concurrency token. SQL server sets the new value on every update.
+    // A save based on an outdated RowVersion fails instead of overwriting someone else's changes. 
+    public byte[] RowVersion { get; private set; } = []; 
+
     private Draft() { }
 
     // Static, because method creates a new object

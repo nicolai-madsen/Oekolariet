@@ -50,7 +50,11 @@ builder.Services.AddOpenApi();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
-    options.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+    options.AddDefaultPolicy(policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader() // lets the client send If-Match
+        .AllowAnyMethod()
+        .WithExposedHeaders("ETag"))); // lets the client read ETag
 
 // JWT login: read Issuer and Audience from appsettings.json, and the secret Key from user-secrets
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
