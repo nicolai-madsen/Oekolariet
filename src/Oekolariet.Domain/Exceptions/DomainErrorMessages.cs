@@ -21,6 +21,8 @@ internal static class DomainErrorMessages
     public const string GameHasNoItems = "Spillet har ingen genstande.";
     public const string ContentTypeRequired = "Filtypen er påkrævet.";
     public const string FileDataRequired = "Filen er tom.";
+    public static string InvalidVideoId(string tileTitle) =>
+    $"Video-id'et på \"{tileTitle}\" er ugyldigt. Indsæt kun id'et (11 tegn), ikke hele linket.";
 
     public static string ItemReferencesUnknownCategory(string itemName)
     {
