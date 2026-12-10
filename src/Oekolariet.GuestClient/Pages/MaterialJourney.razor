@@ -67,7 +67,7 @@ else
                         }
                         else if (_steps.Count > 0)
                         {
-                            <button type="button" class="sticker-button start-button" @onclick="StartJourney">▶ Start rejsen</button>
+                            <button type="button" class="sticker-button start-button" @onclick="StartJourney">@(CanContinue ? "▶ Fortsæt" : "▶ Start rejsen")</button>
                         }
 
                         <div class="journey-row">
@@ -109,7 +109,10 @@ else
                         {
                             <h2 class="bubble-title">@_selectedMaterial.Title</h2>
                             <p class="bubble-text">@_selectedMaterial.Body</p>
-                            <p class="bubble-text">@GuestMessages.StartJourneyHint</p>
+                            @if (_steps.Count > 0)
+                            {
+                                <p class="bubble-text">@GuestMessages.StartJourneyHint</p>
+                            }
                         }
                         else
                         {
@@ -123,36 +126,36 @@ else
             </RadzenColumn>
         </RadzenRow>
 
-		@* Video popup for the chosen material *@
-		@if (_showVideo && _selectedMaterial is not null)
-		{
-			<div class="video-overlay" @onclick="CloseVideo">
-				<div class="video-popup" @onclick:stopPropagation="true">
-					<h2>@_selectedMaterial.Title</h2>
+        @* Video popup for the chosen material *@
+        @if (_showVideo && _selectedMaterial is not null)
+        {
+            <div class="video-overlay" @onclick="CloseVideo">
+                <div class="video-popup" @onclick:stopPropagation="true">
+                    <h2>@_selectedMaterial.Title</h2>
 
-					@if (_selectedMaterial.VideoId is { } videoId)
-					{
-						<iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&mute=1&rel=0")"
-								title="@_selectedMaterial.Title"
-								allowfullscreen
-								allow="autoplay; encrypted-media; picture-in-picture"></iframe>
-					}
-					else if (_videoMissing)
-					{
-						<p>Video kommer snart</p>
-					}
-					else
-					{
-						<video src="@GetVideoUrl()" controls autoplay muted
-							   onloadedmetadata="this.muted = true"
-							   @onerror="OnVideoError"></video>
-					}
+                    @if (_selectedMaterial.VideoId is { } videoId)
+                    {
+                        <iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&mute=1&rel=0")"
+                                title="@_selectedMaterial.Title"
+                                allowfullscreen
+                                allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+                    }
+                    else if (_videoMissing)
+                    {
+                        <p>Video kommer snart</p>
+                    }
+                    else
+                    {
+                        <video src="@GetVideoUrl()" controls autoplay muted
+                               onloadedmetadata="this.muted = true"
+                               @onerror="OnVideoError"></video>
+                    }
 
-					<RadzenButton Text="Luk" Click="@CloseVideo" />
-				</div>
-			</div>
-		}
-	</main>
+                    <RadzenButton Text="Luk" Click="@CloseVideo" />
+                </div>
+            </div>
+        }
+    </main>
 }
 
 @code {
@@ -220,7 +223,7 @@ else
         var myPlay = _playCount;
         _playing = true;
 
-        foreach (var step in _steps.ToList())
+        foreach (var step in _steps.Skip(StartIndex()).ToList())
         {
             if (myPlay != _playCount)
             {
@@ -238,6 +241,23 @@ else
             StateHasChanged();
         }
     }
+
+    // Where the journey starts: from the step the guest is on (after Pause), or from step 1
+    private int StartIndex()
+    {
+        var index = _selectedStep is null ? -1 : _steps.IndexOf(_selectedStep);
+
+        // No step chosen, or the last step: start again from step 1
+        if (index < 0 || index == _steps.Count - 1)
+        {
+            return 0;
+        }
+
+        return index;
+    }
+
+    private bool CanContinue => StartIndex() > 0;
+
 
     private void StopJourney()
     {
