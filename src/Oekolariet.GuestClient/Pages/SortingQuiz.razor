@@ -340,7 +340,8 @@
 
             if (result.IsGameCompleted || remainingItems.Count == 0)
             {
-                // Let the guest read Otto's last message before showing the scores.
+				// The answer is already saved. Give the guest time to read Otto's
+				// final feedback at the bins before opening the highscore screen.
                 showingFinalAnswer = true;
                 expiryPending = false;
                 await InvokeAsync(StateHasChanged);
@@ -358,8 +359,9 @@
                 currentItem = remainingItems.Dequeue();
             }
 
-            // Both correct and incorrect answers consume the item.
-            return true;
+			// Both correct and incorrect answers consume the item.
+			// JavaScript can keep the submitted card hidden.
+			return true;
         }
         catch (HttpRequestException)
         {
@@ -410,7 +412,7 @@
             currentItem = null;
             feedback = string.Empty;
         }
-        catch (HttpRequestException)
+		catch (HttpRequestException) // Show the same item again so the guest can retry.
         {
             retryCompletion = true;
             feedback = "Runden kunne ikke afsluttes. Prøv igen.";
