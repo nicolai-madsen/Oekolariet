@@ -11,6 +11,7 @@ public static class GuestMessages
     public const string NoMaterials = "Der er ingen materialer endnu. Kom snart igen!";
 
     public const string NoSteps = "Rejsen for dette materiale kommer snart.";
+    public const string StartJourneyHint = "Tryk på »▶ Start rejsen«, så viser jeg dig rejsen trin for trin.";
 
     public const string NoOffers = "Der er ingen tilbud lige nu. Kom snart igen!";
 

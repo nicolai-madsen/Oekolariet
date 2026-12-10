@@ -112,6 +112,12 @@
   font-size: 1.3rem;
 }
 
+.start-button {
+  align-self: center;
+  background: #ffe53b;
+  font-size: 1.3rem;
+}
+
 /* Dark background over the whole page while the video popup is open */
 .video-overlay {
   position: fixed;
@@ -142,6 +148,31 @@
     border-radius: 0.5rem;
   }
 
+/* Otto's bubble on this page: bigger and with a yellow edge, so the guest reads it */
+.journey-page ::deep .journey-bubble {
+  width: 100%;
+  max-height: none;
+  border: 4px solid #ffe53b;
+  box-shadow: 3px 6px 10px rgba(0, 0, 0, 0.25);
+  animation: bubble-pop 0.35s ease-out;
+}
+
+  .journey-page ::deep .journey-bubble .bubble-text {
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+
+@keyframes bubble-pop {
+  from {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
   /* An iframe has no natural size like <video>. 16:9 fits normal videos; shorts get side bars */
   .video-popup iframe {
     aspect-ratio: 16 / 9;

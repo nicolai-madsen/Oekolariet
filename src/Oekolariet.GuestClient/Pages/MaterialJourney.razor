@@ -1,3 +1,4 @@
+@implements IDisposable
 @page "/materialernes-rejse"
 @using Oekolariet.Shared.Exhibitions
 @inject ExhibitionClient Exhibition
@@ -60,6 +61,15 @@ else
                             <p>@GuestMessages.NoSteps</p>
                         }
 
+                        @if (_playing)
+                        {
+                            <button type="button" class="sticker-button start-button" @onclick="StopJourney">❚❚ Pause</button>
+                        }
+                        else if (_steps.Count > 0)
+                        {
+                            <button type="button" class="sticker-button start-button" @onclick="StartJourney">▶ Start rejsen</button>
+                        }
+
                         <div class="journey-row">
                             <div class="step-list">
                                 @foreach (var step in _steps)
@@ -88,7 +98,7 @@ else
             @* Right: Otto and his speech bubble *@
             <RadzenColumn Size="12" SizeMD="5">
                 <RadzenStack AlignItems="AlignItems.Center" Gap="1rem">
-                    <RadzenCard class="otto-bubble">
+                    <RadzenCard class="otto-bubble journey-bubble" @key="_selectedStep?.Key">
                         @if (_selectedStep is not null)
                         {
                             <h2 class="bubble-title">@_selectedStep.Title</h2>
@@ -99,6 +109,7 @@ else
                         {
                             <h2 class="bubble-title">@_selectedMaterial.Title</h2>
                             <p class="bubble-text">@_selectedMaterial.Body</p>
+                            <p class="bubble-text">@GuestMessages.StartJourneyHint</p>
                         }
                         else
                         {
@@ -197,9 +208,49 @@ else
             .ToList();
     }
 
+    private const int StepDelayMs = 5000; // how long each step is shown
+
+    private bool _playing;
+    private int _playCount; // changes on every start/stop, so an old loop knows it must stop
+
+    // Shows the steps one by one, from step 1 to the last step
+    private async Task StartJourney()
+    {
+        _playCount++;
+        var myPlay = _playCount;
+        _playing = true;
+
+        foreach (var step in _steps.ToList())
+        {
+            if (myPlay != _playCount)
+            {
+                return;
+            }
+
+            _selectedStep = step;
+            StateHasChanged();
+            await Task.Delay(StepDelayMs);
+        }
+
+        if (myPlay == _playCount)
+        {
+            _playing = false;
+            StateHasChanged();
+        }
+    }
+
+    private void StopJourney()
+    {
+        _playCount++;
+        _playing = false;
+    }
+
+    public void Dispose() => StopJourney();
+
     // Back to the list of materials
     private void ClearMaterial()
     {
+        StopJourney();
         _selectedMaterial = null;
         _selectedStep = null;
         _steps = [];
@@ -208,6 +259,7 @@ else
     // Remembers which material the guest clicked, so Otto can talk about it
     private void SelectMaterial(TileDto material)
     {
+        StopJourney();
         _selectedMaterial = material;
         _selectedStep = null;
 
@@ -226,6 +278,7 @@ else
     // Remembers which step the guest clicked, so Otto can explain it
     private void SelectStep(TileDto step)
     {
+        StopJourney(); // the guest chose a step, so stop the automatic journey
         _selectedStep = step;
     }
 
@@ -238,6 +291,7 @@ else
     // Opens the video popup for the chosen material
     private void OpenVideo()
     {
+        StopJourney(); // the steps should not move behind the video
         _videoMissing = false;
         _showVideo = true;
     }
