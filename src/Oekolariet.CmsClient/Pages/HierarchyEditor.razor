@@ -1,0 +1,285 @@
+@page "/exhibitions/{ExhibitionId:guid}/draft/hierarki"
+
+@using System.Net
+@using Oekolariet.CmsClient.Components
+@using Oekolariet.CmsClient.Services
+@using Oekolariet.Shared.Drafts
+@using Oekolariet.Shared.Exhibitions
+@inject AuthClient Auth
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject DraftClient Drafts
+
+<PageTitle>Kladde – Affaldshierarkiet</PageTitle>
+
+<div class="draft-editor">
+    <header class="editor-header">
+        <div>
+            <h1>Kladde – Affaldshierarkiet</h1>
+
+            @if (_draft is not null)
+            {
+                <p class="meta">
+                    Sidst ændret @_draft.UpdatedAt.ToLocalTime().ToString("g") af @_draft.UpdatedBy
+                </p>
+            }
+        </div>
+
+        @if (_draft is not null)
+        {
+            <div class="actions">
+                <RadzenButton Text="Gem kladde" Icon="save"
+                              Click="@SaveAsync" Disabled="@_busy" />
+                <RadzenButton Text="Udgiv" Icon="publish" ButtonStyle="ButtonStyle.Success"
+                              Click="@PublishAsync" Disabled="@_busy" />
+            </div>
+        }
+    </header>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Info" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            @_message
+        </RadzenAlert>
+    }
+
+    @if (_loading)
+    {
+        <p>Henter kladden...</p>
+    }
+    else if (_error is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            @_error
+        </RadzenAlert>
+    }
+    else if (_draft is null)
+    {
+        <CreateDraftPanel ExhibitionId="@ExhibitionId"
+                          DraftReady="@(result => { _draft = result.Draft; ResetBaseline(); _message = null; })"
+                          LoginExpired="@LoginExpiredAsync" />
+    }
+    else
+    {
+        <section>
+            @if (Area is not null)
+            {
+                <RadzenFieldset Text="Områdets titel (vises på forsiden og som overskrift)">
+                    <TileFields Tile="@Area" ShowBody="false" ShowImage="false"
+                                TileChanged="@UpdateTile" Disabled="@_busy" />
+                </RadzenFieldset>
+            }
+
+            @if (Intro is not null)
+            {
+                <RadzenFieldset Text="Ottos taleboble" Style="margin-top: 1rem;">
+                    <TileFields Tile="@Intro" ShowTitle="false" ShowImage="false"
+                                TileChanged="@UpdateTile" Disabled="@_busy" />
+                </RadzenFieldset>
+            }
+        </section>
+
+        @* Only text editing: the waste hierarchy is a fixed model with five steps, and the guest page colours them by key *@
+        <section>
+            <RadzenStack Gap="1rem">
+                @foreach (var (step, i) in Steps.Select((s, i) => (s, i)))
+                {
+                    <RadzenFieldset Text="@($"Trin {i + 1}")">
+                        <TileFields Tile="@step" ShowImage="false"
+                                    TileChanged="@UpdateTile" Disabled="@_busy" />
+                    </RadzenFieldset>
+                }
+            </RadzenStack>
+        </section>
+    }
+</div>
+
+@code {
+    // Same keys as Hierarchy.razor in the GuestClient
+    private const string AreaKey = "hierarchy";
+    private const string IntroKey = "hierarchy-intro";
+
+    [Parameter]
+    public Guid ExhibitionId { get; set; }
+
+    private DraftDto? _draft;
+    private bool _loading = true;
+    private string? _error;
+    private bool _busy;
+    private string? _message;
+
+    // The tiles as they were at the last load/save. Used on save to find what this editor changed
+    private Dictionary<string, TileDto> _baseline = new();
+
+    private TileDto? Area => _draft?.Tiles.FirstOrDefault(t => t.Key == AreaKey);
+    private TileDto? Intro => _draft?.Tiles.FirstOrDefault(t => t.Key == IntroKey);
+
+    // Same rule as the guest page: the area's children except Otto's intro
+    private List<TileDto> Steps =>
+        _draft is null
+            ? new List<TileDto>()
+            : _draft.Tiles
+                .Where(t => t.ParentKey == AreaKey && t.Key != IntroKey)
+                .OrderBy(t => t.Order)
+                .ToList();
+
+    private void ResetBaseline() =>
+        _baseline = _draft?.Tiles.ToDictionary(t => t.Key) ?? new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        _message = null;
+
+        try
+        {
+            _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
+            ResetBaseline();
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await LoginExpiredAsync();
+                return;
+            }
+
+            _error = "Kunne ikke hente kladden. Prøv igen.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void UpdateTile(TileDto updatedTile)
+    {
+        if (_draft is null)
+            return;
+
+        var tiles = _draft.Tiles
+            .Select(tile => tile.Key == updatedTile.Key ? updatedTile : tile)
+            .ToList();
+
+        _draft = _draft with { Tiles = tiles };
+    }
+
+    // Only this editor's changes go into the newest draft. Nothing is deleted on this page
+    private List<TileDto> MergeChangesInto(DraftDto latest) =>
+        DraftTileMerger.Merge(latest.Tiles, _draft!.Tiles, _baseline, new HashSet<string>());
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null || _busy)
+            return;
+
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var latest = await Drafts.GetAsync(ExhibitionId);
+
+            if (latest is null)
+            {
+                DraftGone();
+                return;
+            }
+
+            // If-Match with the fresh ETag: 412 if someone saved between our GET and PUT
+            var saved = await Drafts.ReplaceAsync(latest.Draft with { Tiles = MergeChangesInto(latest.Draft) }, latest.ETag);
+            _draft = saved.Draft;
+            ResetBaseline();
+            _message = "Ændringerne er gemt i kladden.";
+        }
+        catch (HttpRequestException ex)
+        {
+            await HandleErrorAsync(ex, "Kunne ikke gemme ændringerne. Prøv igen.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // Saves this editor's changes, then publishes the whole draft
+    private async Task PublishAsync()
+    {
+        if (_draft is null || _busy)
+            return;
+
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var latest = await Drafts.GetAsync(ExhibitionId);
+
+            if (latest is null)
+            {
+                DraftGone();
+                return;
+            }
+
+            var saved = await Drafts.ReplaceAsync(latest.Draft with { Tiles = MergeChangesInto(latest.Draft) }, latest.ETag);
+            var version = await Drafts.PublishAsync(ExhibitionId, saved.ETag);
+
+            _draft = null;
+            ResetBaseline();
+            _message = $"Version {version.VersionNumber} er udgivet.";
+        }
+        catch (HttpRequestException ex)
+        {
+            await HandleErrorAsync(ex, "Kunne ikke udgive kladden. Prøv igen.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // 401 log out, 404 draft gone, 412 saved at the same time, 422 not valid for publishing
+    private async Task HandleErrorAsync(HttpRequestException ex, string fallbackMessage)
+    {
+        if (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await LoginExpiredAsync();
+            return;
+        }
+
+        if (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            DraftGone();
+            return;
+        }
+
+        if (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            _message = "Kladden blev ændret samtidig. Prøv igen.";
+            return;
+        }
+
+        if (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
+        {
+            _message = "Kladden kan ikke udgives endnu. Tjek at quizzen har genstande, og at alle tilbud og infobokse hører til noget.";
+            return;
+        }
+
+        _message = fallbackMessage;
+    }
+
+    private void DraftGone()
+    {
+        _draft = null;
+        ResetBaseline();
+        _message = "Kladden findes ikke længere. Den er udgivet eller kasseret.";
+    }
+
+    private async Task LoginExpiredAsync()
+    {
+        Auth.Logout();
+        await JS.InvokeVoidAsync("alert", "Dit login er udløbet. Log ind igen.");
+        Navigation.NavigateTo("/login");
+    }
+}
