@@ -243,6 +243,7 @@ else
     // Back to the list of materials
     private void ClearMaterial()
     {
+        StopJourney();
         _selectedMaterial = null;
         _selectedStep = null;
         _steps = [];
@@ -251,6 +252,7 @@ else
     // Remembers which material the guest clicked, so Otto can talk about it
     private void SelectMaterial(TileDto material)
     {
+        StopJourney();
         _selectedMaterial = material;
         _selectedStep = null;
 
@@ -269,6 +271,7 @@ else
     // Remembers which step the guest clicked, so Otto can explain it
     private void SelectStep(TileDto step)
     {
+        StopJourney(); // the guest chose a step, so stop the automatic journey
         _selectedStep = step;
     }
 
@@ -281,6 +284,7 @@ else
     // Opens the video popup for the chosen material
     private void OpenVideo()
     {
+        StopJourney(); // the steps should not move behind the video
         _videoMissing = false;
         _showVideo = true;
     }
