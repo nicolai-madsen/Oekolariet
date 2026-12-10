@@ -6,9 +6,11 @@ namespace Oekolariet.Api.Endpoints;
 
 internal static class AvatarEndpoints
 {
-    public static IEndpointRouteBuilder MapAvatarEndpoints(this IEndpointRouteBuilder builder)
+    public static IEndpointRouteBuilder MapAvatarEndpoints(
+        this IEndpointRouteBuilder builder)
     {
-        var group = builder.MapGroup("/api/v1/avatars").WithTags("avatars");
+        var group = builder.MapGroup("/api/v1/avatars")
+            .WithTags("avatars");
 
         // Guests choose an avatar before starting a game.
         group.MapGet("/", GetActiveAvatarsAsync)
@@ -20,6 +22,12 @@ internal static class AvatarEndpoints
             .WithName("GetAvatarCatalog")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/catalog/{key}", GetCatalogAvatarAsync)
+            .WithName("GetCatalogAvatar")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/catalog", CreateAvatarAsync)
             .WithName("CreateCatalogAvatar")
@@ -43,6 +51,7 @@ internal static class AvatarEndpoints
         CancellationToken ct)
     {
         var activeAvatars = await avatars.GetActiveAsync(ct);
+
         return TypedResults.Ok(activeAvatars);
     }
 
@@ -51,16 +60,42 @@ internal static class AvatarEndpoints
         CancellationToken ct)
     {
         var catalog = await avatars.GetCatalogAsync(ct);
+
         return TypedResults.Ok(catalog);
     }
 
-    private static async Task<Created<AvatarCatalogEntryDto>> CreateAvatarAsync(
-        CreateAvatarRequest request,
-        CreateAvatarHandler handler,
-        CancellationToken ct)
+    private static async Task<
+        Results<Ok<AvatarCatalogEntryDto>, ProblemHttpResult>>
+        GetCatalogAvatarAsync(
+            string key,
+            IAvatarRepository avatars,
+            CancellationToken ct)
+    {
+        var avatar = await avatars.GetCatalogEntryAsync(key, ct);
+
+        if (avatar is null)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Avataren findes ikke.");
+        }
+
+        return TypedResults.Ok(avatar);
+    }
+
+    private static async Task<CreatedAtRoute<AvatarCatalogEntryDto>>
+        CreateAvatarAsync(
+            CreateAvatarRequest request,
+            CreateAvatarHandler handler,
+            CancellationToken ct)
     {
         var avatar = await handler.HandleAsync(request.MediaId, ct);
-        return TypedResults.Created((string?)null, avatar);
+
+        // Return the location of the newly created avatar.
+        return TypedResults.CreatedAtRoute(
+            avatar,
+            "GetCatalogAvatar",
+            new { key = avatar.Key });
     }
 
     private static async Task<NoContent> UpdateAvatarCatalogAsync(
@@ -69,6 +104,7 @@ internal static class AvatarEndpoints
         CancellationToken ct)
     {
         await handler.HandleAsync(request, ct);
+
         return TypedResults.NoContent();
     }
 }

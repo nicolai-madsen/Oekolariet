@@ -36,6 +36,19 @@ internal sealed class AvatarRepository(OekolarietDbContext db)
             .ToListAsync(ct);
     }
 
+    public Task<AvatarCatalogEntryDto?> GetCatalogEntryAsync(
+    string key,
+    CancellationToken ct)
+    {
+        return db.Avatars
+            .Where(avatar => avatar.Key == key && !avatar.IsDeleted)
+            .Select(avatar => new AvatarCatalogEntryDto(
+                avatar.Key,
+                avatar.ImageUrl,
+                avatar.IsActive))
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Task<List<AvatarDto>> GetByKeysAsync(
         IReadOnlyCollection<string> keys,
         CancellationToken ct)

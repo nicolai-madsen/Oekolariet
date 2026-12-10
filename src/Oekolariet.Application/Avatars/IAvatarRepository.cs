@@ -21,4 +21,9 @@ public interface IAvatarRepository
     Task<List<Avatar>> GetAllAsync(CancellationToken ct);
 
     void Add(Avatar avatar);
+
+    // Returns a single avatar from the CMS catalog.
+    Task<AvatarCatalogEntryDto?> GetCatalogEntryAsync(
+        string key,
+        CancellationToken ct);
 }

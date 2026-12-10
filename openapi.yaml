@@ -27,6 +27,8 @@ tags:
   - name: media
   - name: games
   - name: statistics
+  - name: avatars
+    description: Avatar selection and catalog management
 
 paths:
   #  ///////////////
@@ -899,3 +901,161 @@ components:
         contentType: { type: string, enum: [image/png, image/jpeg, image/webp] }
         sizeBytes: { type: integer, maximum: 5242880 }
         url: { type: string, format: uri-reference, examples: [/api/v1/media/71aa0000-0000-0000-0000-000000000000] }
+  #  //////////////////
+  # /////AVATARS//////
+  #//////////////////
+
+  /avatars:
+    get:
+      tags: [avatars]
+      operationId: getActiveAvatars
+      summary: Get active avatars available to guests
+      security: []
+      responses:
+        "200":
+          description: Active avatars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvatarDto"
+
+  /avatars/catalog:
+    get:
+      tags: [avatars]
+      operationId: getAvatarCatalog
+      summary: Get the avatar catalog
+      responses:
+        "200":
+          description: Avatar catalog excluding deleted avatars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvatarCatalogEntryDto"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+    post:
+      tags: [avatars]
+      operationId: createCatalogAvatar
+      summary: Create a new inactive avatar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAvatarRequest"
+      responses:
+        "201":
+          description: Avatar created
+          headers:
+            Location:
+              required: true
+              description: URL of the created avatar
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvatarCatalogEntryDto"
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+    put:
+      tags: [avatars]
+      operationId: updateAvatarCatalog
+      summary: Update the active selection and remove avatars
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAvatarCatalogRequest"
+      responses:
+        "204":
+          description: Avatar catalog updated
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /avatars/catalog/{key}:
+    get:
+      tags: [avatars]
+      operationId: getCatalogAvatar
+      summary: Get a single avatar from the catalog
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Avatar found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvatarCatalogEntryDto"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    #  //////////////////
+    # /////AVATARS//////
+    #//////////////////
+
+    AvatarDto:
+      type: object
+      required: [key, name, imageUrl]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: string
+
+    AvatarCatalogEntryDto:
+      type: object
+      required: [key, imageUrl, isActive]
+      properties:
+        key:
+          type: string
+        imageUrl:
+          type: string
+        isActive:
+          type: boolean
+
+    CreateAvatarRequest:
+      type: object
+      required: [mediaId]
+      properties:
+        mediaId:
+          type: string
+          format: uuid
+
+    UpdateAvatarCatalogRequest:
+      type: object
+      required: [selectedKeys, deletedKeys]
+      properties:
+        selectedKeys:
+          type: array
+          description: Exactly five different selected avatar keys
+          minItems: 5
+          maxItems: 5
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        deletedKeys:
+          type: array
+          description: Avatars to remove from the catalog
+          items:
+            type: string
+            minLength: 1
