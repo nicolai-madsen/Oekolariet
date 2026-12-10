@@ -123,36 +123,36 @@ else
             </RadzenColumn>
         </RadzenRow>
 
-		@* Video popup for the chosen material *@
-		@if (_showVideo && _selectedMaterial is not null)
-		{
-			<div class="video-overlay" @onclick="CloseVideo">
-				<div class="video-popup" @onclick:stopPropagation="true">
-					<h2>@_selectedMaterial.Title</h2>
+        @* Video popup for the chosen material *@
+        @if (_showVideo && _selectedMaterial is not null)
+        {
+            <div class="video-overlay" @onclick="CloseVideo">
+                <div class="video-popup" @onclick:stopPropagation="true">
+                    <h2>@_selectedMaterial.Title</h2>
 
-					@if (_selectedMaterial.VideoId is { } videoId)
-					{
-						<iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&mute=1&rel=0")"
-								title="@_selectedMaterial.Title"
-								allowfullscreen
-								allow="autoplay; encrypted-media; picture-in-picture"></iframe>
-					}
-					else if (_videoMissing)
-					{
-						<p>Video kommer snart</p>
-					}
-					else
-					{
-						<video src="@GetVideoUrl()" controls autoplay muted
-							   onloadedmetadata="this.muted = true"
-							   @onerror="OnVideoError"></video>
-					}
+                    @if (_selectedMaterial.VideoId is { } videoId)
+                    {
+                        <iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&mute=1&rel=0")"
+                                title="@_selectedMaterial.Title"
+                                allowfullscreen
+                                allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+                    }
+                    else if (_videoMissing)
+                    {
+                        <p>Video kommer snart</p>
+                    }
+                    else
+                    {
+                        <video src="@GetVideoUrl()" controls autoplay muted
+                               onloadedmetadata="this.muted = true"
+                               @onerror="OnVideoError"></video>
+                    }
 
-					<RadzenButton Text="Luk" Click="@CloseVideo" />
-				</div>
-			</div>
-		}
-	</main>
+                    <RadzenButton Text="Luk" Click="@CloseVideo" />
+                </div>
+            </div>
+        }
+    </main>
 }
 
 @code {
