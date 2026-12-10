@@ -5,23 +5,20 @@ namespace Oekolariet.Application.Avatars;
 
 public interface IAvatarRepository
 {
-    // Returns the avatars available when a guest opens the avatar picker.
+    // Returns the avatars available to guests.
     Task<List<AvatarDto>> GetActiveAsync(CancellationToken ct);
 
-    // Returns selected and deselected avatars that are still in the CMS catalog.
-    Task<List<AvatarCatalogEntryDto>> GetCatalogAsync(CancellationToken ct);
+    // Returns the avatars available in the CMS catalog.
+    Task<List<AvatarCatalogEntryDto>> GetCatalogAsync(
+        CancellationToken ct);
 
-    // Saved games can refer to avatars that have since been deselected or deleted.
+    // Includes historical avatars used by saved games.
     Task<List<AvatarDto>> GetByKeysAsync(
         IReadOnlyCollection<string> keys,
         CancellationToken ct);
 
-    // The handler saves the new avatar through the unit of work.
-    void Add(Avatar avatar);
+    // Returns a tracked catalog entry for the update use case.
+    Task<List<Avatar>> GetAllAsync(CancellationToken ct);
 
-    // Saves the full selection and any removals in a single transaction.
-    Task UpdateCatalogAsync(
-        IReadOnlySet<string> selectedKeys,
-        IReadOnlySet<string> deletedKeys,
-        CancellationToken ct);
+    void Add(Avatar avatar);
 }

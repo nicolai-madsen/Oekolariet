@@ -1,16 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Oekolariet.Application.Auth;
+using Oekolariet.Application.Avatars;
 using Oekolariet.Application.Common;
 using Oekolariet.Application.Drafts;
 using Oekolariet.Application.Exhibitions;
 using Oekolariet.Application.Games;
+using Oekolariet.Application.Media;
 using Oekolariet.Infrastructure.Persistence;
 using Oekolariet.Infrastructure.Repositories;
-using Oekolariet.Infrastructure.Seeding;
-using Oekolariet.Application.Auth;
 using Oekolariet.Infrastructure.Security;
-using Oekolariet.Application.Avatars;
-using Oekolariet.Application.Media;
+using Oekolariet.Infrastructure.Seeding;
+using Oekolariet.Infrastructure.Transactions;
 
 
 namespace Oekolariet.Infrastructure;
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IEditorRepository, EditorRepository>();
         services.AddScoped<IAvatarRepository, AvatarRepository>();
         services.AddScoped<IMediaFileRepository, MediaFileRepository>();
+        services.AddScoped<IAvatarCatalogTransaction, AvatarCatalogTransaction>();
 
         return services;
     }
