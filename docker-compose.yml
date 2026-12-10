@@ -1,5 +1,5 @@
 services:
-  # SQL Server i stedet for LocalDB (LocalDB virker kun på Windows)
+  # SQL Server instead of LocalDB, as LocalDB only works on Windows
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
@@ -9,23 +9,23 @@ services:
       - "1433:1433"
     volumes:
       - dbdata:/var/opt/mssql
-    # Venter, til SQL Server svarer, før api starter
+    # Waits until the SQL Server answers, before starting the API
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
       interval: 10s
       retries: 10
       start_period: 20s
 
-  # Vores API, bygget fra Dockerfile
+  # The API, built from Dockerfile
   api:
     build:
       context: .
       dockerfile: src/Oekolariet.Api/Dockerfile
     restart: on-failure
     environment:
-      # Development: kører migrationer og seed ved opstart
+      # Development: Runs migrations and seed on runtime
       ASPNETCORE_ENVIRONMENT: Development
-      # Overskriver ConnectionStrings:Oekolariet i appsettings
+      # Overwrites ConnectionStrings:Oekolariet in appsettings
       ConnectionStrings__Oekolariet: "Server=db;Database=Oekolariet;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       # CORS: allow the GuestClient (localhost:5000) and the CmsClient (localhost:5001) to call the API
       Cors__AllowedOrigins__0: "http://localhost:5000"
