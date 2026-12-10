@@ -21,7 +21,7 @@ internal static class ContentMappings
     public static List<TileDto> ToDtos(this IReadOnlyList<Tile> tiles) =>
         tiles
             .OrderBy(t => t.Order)
-            .Select(t => new TileDto(t.Key, t.ParentKey, t.Order, t.Title, t.Body, t.MediaId))
+            .Select(t => new TileDto(t.Key, t.ParentKey, t.Order, t.Title, t.Body, t.MediaId, t.VideoId))
             .ToList();
     public static CategoryDto ToDto(this Category category) =>
         new(category.Id, category.Name, category.MediaId);

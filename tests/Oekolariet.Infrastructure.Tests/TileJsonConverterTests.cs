@@ -67,4 +67,15 @@ public class TileJsonConverterTests
         Assert.DoesNotContain("\"type\"", json);
         Assert.Equal(tile, JsonSerializer.Deserialize<Tile>(json, Options));
     }
+
+    [Fact]
+    public void VideoId_survives_a_round_trip()
+    {
+        var tile = new Tile("journey-aluminium", "journey", 1, "Aluminium", "Tekst", null, VideoId: "8Prg00G7MFo");
+
+        var json = JsonSerializer.Serialize(tile, Options);
+        var readBack = JsonSerializer.Deserialize<Tile>(json, Options)!;
+
+        Assert.Equal("8Prg00G7MFo", readBack.VideoId);
+    }
 }

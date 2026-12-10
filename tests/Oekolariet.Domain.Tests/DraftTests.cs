@@ -1,4 +1,6 @@
 using Oekolariet.Domain.Aggregates.Drafts;
+using Oekolariet.Domain.Content;
+using Oekolariet.Domain.Exceptions;
 using static Oekolariet.Domain.Tests.TestData;
 
 namespace Oekolariet.Domain.Tests;
@@ -78,5 +80,17 @@ public class DraftTests
         Assert.Equal(newUpdatedAt, draft.UpdatedAt);
 
         Assert.Equal(basedOnVersionId, draft.BasedOnVersionId);
+    }
+
+    [Fact]
+    public void Replace_WithInvalidVideoId_Throws()
+    {
+        // Arrange
+        var draft = Draft.Create(Guid.NewGuid(), null, CreateContent(), "test@dude.com", CreatedAt);
+        var badTile = new Tile("journey-aluminium", "journey", 1, "Aluminium", null, null, VideoId: "https://www.youtube.com/watch?v=IaT9WWQA3pM");
+        var content = CreateContent() with { Tiles = [badTile] };
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => draft.Replace(content, "test@dude.com", CreatedAt));
     }
 }

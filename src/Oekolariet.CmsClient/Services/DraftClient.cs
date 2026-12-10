@@ -48,7 +48,14 @@ public sealed class DraftClient(HttpClient http)
 
         using var response = await http.SendAsync(request, ct);
 
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(ct);
+            throw new HttpRequestException(problem?.Detail ?? "Ugyldig forespørgsel", null, HttpStatusCode.BadRequest);
+        }
+
         response.EnsureSuccessStatusCode(); // Throws HttpRequestException on non-200 codes, like 412, which the page catches.
+
         return await ReadDraftWithETagAsync(response, ct);
     }
 
@@ -78,3 +85,6 @@ public sealed class DraftClient(HttpClient http)
         return new DraftWithETag(draft, etag);
     }
 }
+
+// ProblemDetails as a record , so we can deserialize the API's ProblemDetails JSON into it. And not have to use Microsoft.AspNetCore.Mvc.ProblemDetails for just this.
+internal sealed record ProblemResponse(string? Detail);
