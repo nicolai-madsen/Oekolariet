@@ -28,6 +28,13 @@ internal static class AvatarEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPut("/catalog", UpdateAvatarCatalogAsync)
+            .WithName("UpdateAvatarCatalog")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         return builder;
     }
 
@@ -54,5 +61,14 @@ internal static class AvatarEndpoints
     {
         var avatar = await handler.HandleAsync(request.MediaId, ct);
         return TypedResults.Created((string?)null, avatar);
+    }
+
+    private static async Task<NoContent> UpdateAvatarCatalogAsync(
+        UpdateAvatarCatalogRequest request,
+        UpdateAvatarCatalogHandler handler,
+        CancellationToken ct)
+    {
+        await handler.HandleAsync(request, ct);
+        return TypedResults.NoContent();
     }
 }

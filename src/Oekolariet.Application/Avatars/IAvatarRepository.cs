@@ -18,4 +18,10 @@ public interface IAvatarRepository
 
     // The handler saves the new avatar through the unit of work.
     void Add(Avatar avatar);
+
+    // Saves the full selection and any removals in a single transaction.
+    Task UpdateCatalogAsync(
+        IReadOnlySet<string> selectedKeys,
+        IReadOnlySet<string> deletedKeys,
+        CancellationToken ct);
 }

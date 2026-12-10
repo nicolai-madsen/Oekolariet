@@ -37,6 +37,7 @@ builder.Services.AddScoped<SubmitAnswerHandler>();
 builder.Services.AddScoped<GetHighscoresHandler>();
 builder.Services.AddScoped<CompleteExpiredGameHandler>();
 builder.Services.AddScoped<CreateAvatarHandler>();
+builder.Services.AddScoped<UpdateAvatarCatalogHandler>();
 
 // Media services
 builder.Services.AddScoped<UploadMediaHandler>();
