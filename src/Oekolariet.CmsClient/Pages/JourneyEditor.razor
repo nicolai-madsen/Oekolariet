@@ -72,7 +72,7 @@
         else
         {
             <p class="hint">
-                Gæsterne ser ændringerne, når kladden er udgivet. Udgiv udgiver hele kladden (også forsiden og quizzen).
+                Gæsterne ser ændringerne, når kladden er udgivet. »Udgiv« udgiver hele kladden (også forsiden og quizzen).
             </p>
 
             @if (Intro is not null)
@@ -85,16 +85,15 @@
 
             @foreach (var material in Materials)
             {
-                <RadzenCard>
-                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2">@material.Title</RadzenText>
+                <RadzenFieldset Text="@material.Title" AllowCollapse="true" Collapsed="true">
                     <TileFields Tile="@material" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
 
-					<RadzenLabel Text="YouTube video-id" Component="@($"video-{material.Key}")" />
-					<RadzenTextBox Name="@($"video-{material.Key}")"
-								   Value="@material.VideoId"
-								   Placeholder="fx 8Prg00G7MFo"
-								   Disabled="@_busy"
-								   Change="@(videoId => UpdateTile(material with { VideoId = string.IsNullOrWhiteSpace(videoId) ? null : videoId.Trim() }))" />
+                    <RadzenLabel Text="YouTube video-id" Component="@($"video-{material.Key}")" />
+                    <RadzenTextBox Name="@($"video-{material.Key}")"
+                                   Value="@material.VideoId"
+                                   Placeholder="fx 8Prg00G7MFo"
+                                   Disabled="@_busy"
+                                   Change="@(videoId => UpdateTile(material with { VideoId = string.IsNullOrWhiteSpace(videoId) ? null : videoId.Trim() }))" />
 
                     @foreach (var step in StepsFor(material))
                     {
@@ -102,7 +101,7 @@
                             <TileFields Tile="@step" TileChanged="@UpdateTile" Disabled="@_busy" UploadingChanged="@OnUploadingChanged" />
                         </RadzenFieldset>
                     }
-                </RadzenCard>
+                </RadzenFieldset>
             }
         }
     </RadzenStack>
@@ -285,11 +284,11 @@
             _busy = false;
         }
     }
-       // 400: the request was invalid (eg. missing required fields)
-      // 401: log out.
-     // 404: the draft is gone.
+    // 400: the request was invalid (eg. missing required fields)
+    // 401: log out.
+    // 404: the draft is gone.
     // 412: someone saved at the same moment.
-   // Otherwise show the message. The typed text is kept, so the editor can just try again
+    // Otherwise show the message. The typed text is kept, so the editor can just try again
     private async Task HandleErrorAsync(HttpRequestException ex, string fallbackMessage)
     {
         if (ex.StatusCode == HttpStatusCode.Unauthorized)
