@@ -144,4 +144,82 @@ public sealed class UpdateAvatarCatalogApiTests(ApiTestFixture fixture)
         Assert.NotNull(avatars);
         return avatars.Select(avatar => avatar.Key).ToList();
     }
+
+    [Fact]
+    public async Task UpdateCatalog_ConcurrentUpdates_PreservesFiveActiveAvatars()
+    {
+        var originalKeys = await GetActiveKeysAsync();
+
+        Assert.Equal(5, originalKeys.Count);
+
+        var firstAvatar = Avatar.CreateForCatalog(
+            $"test-{Guid.NewGuid():N}",
+            "/images/first.png");
+
+        var secondAvatar = Avatar.CreateForCatalog(
+            $"test-{Guid.NewGuid():N}",
+            "/images/second.png");
+
+        await fixture.AddAvatarsAsync(firstAvatar, secondAvatar);
+
+        try
+        {
+            var firstSelection = originalKeys
+                .Skip(1)
+                .Append(firstAvatar.Key)
+                .ToList();
+
+            var secondSelection = originalKeys
+                .Where(key => key != originalKeys[1])
+                .Append(secondAvatar.Key)
+                .ToList();
+
+            // Submit two different catalog selections concurrently.
+            var firstSave = SaveAsync(firstSelection, []);
+            var secondSave = SaveAsync(secondSelection, []);
+
+            await Task.WhenAll(firstSave, secondSave);
+
+            using var firstResponse = await firstSave;
+            using var secondResponse = await secondSave;
+
+            Assert.Contains(
+                firstResponse.StatusCode,
+                new[]
+                {
+                HttpStatusCode.NoContent,
+                HttpStatusCode.Conflict
+                });
+
+            Assert.Contains(
+                secondResponse.StatusCode,
+                new[]
+                {
+                HttpStatusCode.NoContent,
+                HttpStatusCode.Conflict
+                });
+
+            Assert.True(
+                firstResponse.StatusCode == HttpStatusCode.NoContent ||
+                secondResponse.StatusCode == HttpStatusCode.NoContent);
+
+            var activeKeys = await GetActiveKeysAsync();
+
+            Assert.Equal(5, activeKeys.Count);
+
+            // The final catalog must match one complete selection.
+            Assert.True(
+                activeKeys.ToHashSet().SetEquals(firstSelection) ||
+                activeKeys.ToHashSet().SetEquals(secondSelection));
+        }
+        finally
+        {
+            // Restore the original selection and remove the test avatars.
+            using var restore = await SaveAsync(
+                originalKeys,
+                [firstAvatar.Key, secondAvatar.Key]);
+
+            restore.EnsureSuccessStatusCode();
+        }
+    }
 }
