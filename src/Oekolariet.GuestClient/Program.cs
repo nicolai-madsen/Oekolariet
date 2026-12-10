@@ -14,7 +14,8 @@ var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
 
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
 
-builder.Services.AddScoped<ExhibitionClient>();  
+builder.Services.AddScoped<ExhibitionClient>();
+builder.Services.AddScoped<LanguageState>();
 
 builder.Services.AddRadzenComponents();
 
