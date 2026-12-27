@@ -66,7 +66,7 @@
         {
             @* Lets the editor create the draft from this page too *@
             <CreateDraftPanel ExhibitionId="@ExhibitionId"
-                              DraftReady="@(result => { _draft = result.Draft; _message = null; })"
+                              DraftReady="@(result => { _draft = result.Draft; ResetBaseline(); _message = null; })"
                               LoginExpired="@LoginExpiredAsync" />
         }
         else
@@ -123,6 +123,12 @@
 
     // How many images are uploading right now. "Gem" waits until this is 0
     private int _uploadsInProgress;
+    
+    // The tiles as they were at the last load/save. Used on save to find what this editor changed
+    private Dictionary<string, TileDto> _baseline = new();
+
+    private void ResetBaseline() =>
+        _baseline = _draft?.Tiles.ToDictionary(t => t.Key) ?? new();
 
     // Gem and Udgiv wait while saving or while an image is uploading
     private bool ActionsDisabled => _busy || _uploadsInProgress > 0;
@@ -159,6 +165,7 @@
         {
             // This page only needs the draft, it fetches a fresh ETag on save, compared to DraftEditor (inferioritas)
             _draft = (await Drafts.GetAsync(ExhibitionId))?.Draft;
+            ResetBaseline();
         }
         catch (HttpRequestException ex)
         {
@@ -189,9 +196,7 @@
         _draft = _draft with { Tiles = tiles };
     }
 
-    // Fetches the newest draft and merges ONLY the journey tiles into it, so changes from other pages (quiz) are kept.
-    // Two tabs editing journey text at the same time, will result in last save wins (accepted tradeoff for current version).
-    // The ETag from the fresh GET only protects the merge itself (see 412 in HandleErrorAsync)
+    // Fetches the newest draft and puts in ONLY what this editor changed.
     // Returns null if the draft is gone (published or discarded in another tab)
     private async Task<DraftWithETag?> WithNewestDraftAsync(DraftDto draft)
     {
@@ -202,15 +207,7 @@
             return null;
         }
 
-        var journeyTiles = draft.Tiles
-            .Where(t => t.Key == IntroKey
-                || t.ParentKey == AreaKey
-                || Materials.Any(m => m.Key == t.ParentKey))
-            .ToList();
-
-        var tiles = latest.Draft.Tiles
-            .Select(tile => journeyTiles.FirstOrDefault(j => j.Key == tile.Key) ?? tile)
-            .ToList();
+        var tiles = DraftTileMerger.Merge(latest.Draft.Tiles, draft.Tiles, _baseline, new HashSet<string>());
 
         return new DraftWithETag(latest.Draft with { Tiles = tiles }, latest.ETag);
     }
@@ -235,6 +232,7 @@
 
             var saved = await Drafts.ReplaceAsync(toSave.Draft, toSave.ETag);
             _draft = saved.Draft;
+            ResetBaseline();
             _message = "Ændringerne er gemt i kladden.";
         }
         catch (HttpRequestException ex)
