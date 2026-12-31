@@ -30,7 +30,8 @@ public static class DraftTileMerger
                 {
                     Title = local.Title != original.Title ? local.Title : server.Title,
                     Body = local.Body != original.Body ? local.Body : server.Body,
-                    MediaId = local.MediaId != original.MediaId ? local.MediaId : server.MediaId
+                    MediaId = local.MediaId != original.MediaId ? local.MediaId : server.MediaId,
+                    VideoId = local.VideoId != original.VideoId ? local.VideoId : server.VideoId
                 };
             })
             .ToList();

@@ -102,6 +102,23 @@ public class DraftTileMergerTests
     }
 
     [Fact]
+    public void Merge_WhenIChangedOnlyTheVideo_KeepsServersTitle()
+    {
+        // Arrange: another editor renamed the lab, I set its video id
+        var original = CreateTiles();
+        var server = Replace(original, Get(original, "offer-lab") with { Title = "Nyt navn" });
+        var mine = Replace(original, Get(original, "offer-lab") with { VideoId = "abc123" });
+
+        // Act
+        var merged = DraftTileMerger.Merge(server, mine, Baseline(original), new HashSet<string>());
+
+        // Assert: both changes are kept
+        var lab = Get(merged, "offer-lab");
+        Assert.Equal("Nyt navn", lab.Title);
+        Assert.Equal("abc123", lab.VideoId);
+    }
+
+    [Fact]
     public void RemoveOrphans_WhenParentIsMissing_RemovesTheWholeBranch()
     {
         // Arrange: the bridge itself is gone, but its children are still there
